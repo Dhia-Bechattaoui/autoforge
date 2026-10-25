@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
+
 import '../../../core/services/telemetry_controller.dart';
 import '../../../core/theme/cockpit_theme.dart';
 import '../widgets/speedometer_gauge.dart';
@@ -37,6 +38,7 @@ class ClusterView extends StatelessWidget {
                 ),
 
                 // Center: 3D ADAS Lane Keep View with PRND Transmission
+                // Center: 3D ADAS Highway Simulation with Real Car Model
                 Expanded(
                   flex: 4,
                   child: Watch((_) {
@@ -44,6 +46,10 @@ class ClusterView extends StatelessWidget {
                       roadOffset: controller.laneRoadOffset.value,
                       isLaneActive: controller.isLaneAssistActive.value,
                       gear: controller.gear.value,
+                      speed: controller.speed.value,
+                      isBraking: controller.powerKw.value < -2.0,
+                      hazardsOn: controller.hazardsOn.value,
+                      driveMode: controller.driveMode.value,
                     );
                   }),
                 ),
@@ -56,7 +62,8 @@ class ClusterView extends StatelessWidget {
                       powerKw: controller.powerKw.value,
                       batteryPercent: controller.batteryLevel.value,
                       rangeKm: controller.unitSystem.value == 'imperial'
-                          ? (controller.estimatedRangeKm.value * 0.621371).round()
+                          ? (controller.estimatedRangeKm.value * 0.621371)
+                                .round()
                           : controller.estimatedRangeKm.value,
                     );
                   }),
@@ -71,10 +78,14 @@ class ClusterView extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 12.h),
             decoration: BoxDecoration(
-              color: App.isDark ? CockpitTheme.darkCard : CockpitTheme.lightCard,
+              color: App.isDark
+                  ? CockpitTheme.darkCard
+                  : CockpitTheme.lightCard,
               borderRadius: BorderRadius.circular(16.r),
               border: Border.all(
-                color: App.isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder,
+                color: App.isDark
+                    ? CockpitTheme.darkBorder
+                    : CockpitTheme.lightBorder,
               ),
             ),
             child: Watch((_) {
@@ -104,12 +115,16 @@ class ClusterView extends StatelessWidget {
                                 height: 40,
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? (g == 'P' ? CockpitTheme.alertRed : CockpitTheme.cyanGlow)
+                                      ? (g == 'P'
+                                            ? CockpitTheme.alertRed
+                                            : CockpitTheme.cyanGlow)
                                       : Colors.white10,
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: isSelected
-                                        ? (g == 'P' ? CockpitTheme.alertRed : CockpitTheme.cyanGlow)
+                                        ? (g == 'P'
+                                              ? CockpitTheme.alertRed
+                                              : CockpitTheme.cyanGlow)
                                         : Colors.white12,
                                   ),
                                 ),
@@ -119,7 +134,9 @@ class ClusterView extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w900,
-                                      color: isSelected ? Colors.black : Colors.white70,
+                                      color: isSelected
+                                          ? Colors.black
+                                          : Colors.white70,
                                     ),
                                   ),
                                 ),
@@ -135,7 +152,13 @@ class ClusterView extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 20),
                           child: Row(
                             children: [
-                              const Text('Throttle:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              const Text(
+                                'Throttle:',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                               Expanded(
                                 child: SliderTheme(
                                   data: SliderThemeData(
@@ -156,7 +179,11 @@ class ClusterView extends StatelessWidget {
                               ),
                               Text(
                                 '${controller.displayedSpeed} ${controller.speedUnit}',
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: 'monospace',
+                                ),
                               ),
                             ],
                           ),
@@ -166,13 +193,29 @@ class ClusterView extends StatelessWidget {
                       // Regenerative Brake Pedal
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: CockpitTheme.alertRed.withValues(alpha: 0.85),
+                          backgroundColor: CockpitTheme.alertRed.withValues(
+                            alpha: 0.85,
+                          ),
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
-                        icon: const Icon(Icons.do_not_disturb_on_total_silence_rounded, size: 18),
-                        label: const Text('Brake / Regen', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        icon: const Icon(
+                          Icons.do_not_disturb_on_total_silence_rounded,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          'Brake / Regen',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         onPressed: () => controller.brake(1.0),
                       ),
                     ],
@@ -187,16 +230,29 @@ class ClusterView extends StatelessWidget {
                       // Cruise Simulation Toggle
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: isSim ? CockpitTheme.sportOrange : Colors.white12,
+                          backgroundColor: isSim
+                              ? CockpitTheme.sportOrange
+                              : Colors.white12,
                           foregroundColor: isSim ? Colors.black : Colors.white,
-                          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 16.w,
+                            vertical: 10.h,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
                         ),
                         onPressed: () => controller.toggleDriveSimulation(),
-                        icon: Icon(isSim ? Icons.stop_rounded : Icons.auto_mode_rounded, size: 18),
+                        icon: Icon(
+                          isSim ? Icons.stop_rounded : Icons.auto_mode_rounded,
+                          size: 18,
+                        ),
                         label: Text(
                           isSim ? 'Stop Autonomous Sim' : 'Auto Cruise Loop',
-                          style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
 
@@ -228,14 +284,17 @@ class ClusterView extends StatelessWidget {
                         children: [
                           IconButton(
                             style: IconButton.styleFrom(
-                              backgroundColor: controller.exteriorLightMode.value != 'OFF'
+                              backgroundColor:
+                                  controller.exteriorLightMode.value != 'OFF'
                                   ? CockpitTheme.cyanGlow.withValues(alpha: 0.2)
                                   : Colors.transparent,
                             ),
                             icon: Icon(
                               Icons.highlight_rounded,
                               size: 20,
-                              color: controller.exteriorLightMode.value != 'OFF' ? CockpitTheme.cyanGlow : Colors.white54,
+                              color: controller.exteriorLightMode.value != 'OFF'
+                                  ? CockpitTheme.cyanGlow
+                                  : Colors.white54,
                             ),
                             onPressed: () => controller.cycleExteriorLights(),
                             tooltip: 'Exterior Lights',
@@ -249,7 +308,9 @@ class ClusterView extends StatelessWidget {
                             icon: Icon(
                               Icons.warning_amber_rounded,
                               size: 20,
-                              color: controller.hazardsOn.value ? CockpitTheme.alertRed : Colors.white54,
+                              color: controller.hazardsOn.value
+                                  ? CockpitTheme.alertRed
+                                  : Colors.white54,
                             ),
                             onPressed: () => controller.toggleHazards(),
                             tooltip: 'Hazard Flashers',
@@ -289,7 +350,9 @@ class _DriveModeChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? CockpitTheme.cyanGlow
-              : (App.isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.05)),
+              : (App.isDark
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : Colors.black.withValues(alpha: 0.05)),
           borderRadius: BorderRadius.circular(10.r),
           border: Border.all(
             color: isSelected ? CockpitTheme.cyanGlow : Colors.transparent,
@@ -300,7 +363,9 @@ class _DriveModeChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.black : (App.isDark ? Colors.white70 : Colors.black87),
+            color: isSelected
+                ? Colors.black
+                : (App.isDark ? Colors.white70 : Colors.black87),
           ),
         ),
       ),

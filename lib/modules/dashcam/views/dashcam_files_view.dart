@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
+
 import '../../../core/theme/cockpit_theme.dart';
 
 /// Sentry Mode & In-Car Dashcam USB Media Viewer.
@@ -20,7 +21,12 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
   double _playbackSeconds = 14.0;
   final double _clipDuration = 60.0;
 
-  final List<String> _cameraAngles = ['Front 4K', 'Rear 1080p', 'Left Repeater', 'Right Repeater'];
+  final List<String> _cameraAngles = [
+    'Front 4K',
+    'Rear 1080p',
+    'Left Repeater',
+    'Right Repeater',
+  ];
 
   final List<Map<String, dynamic>> _clips = [
     {
@@ -80,22 +86,32 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                     Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: isDark ? CockpitTheme.darkCard : CockpitTheme.lightCard,
+                        color: isDark
+                            ? CockpitTheme.darkCard
+                            : CockpitTheme.lightCard,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder,
+                          color: isDark
+                              ? CockpitTheme.darkBorder
+                              : CockpitTheme.lightBorder,
                         ),
                       ),
                       child: Row(
                         children: List.generate(_cameraAngles.length, (idx) {
                           final isSelected = _selectedCameraIndex == idx;
                           return GestureDetector(
-                            onTap: () => setState(() => _selectedCameraIndex = idx),
+                            onTap: () =>
+                                setState(() => _selectedCameraIndex = idx),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 150),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 6,
+                              ),
                               decoration: BoxDecoration(
-                                color: isSelected ? CockpitTheme.cyanGlow : Colors.transparent,
+                                color: isSelected
+                                    ? CockpitTheme.cyanGlow
+                                    : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -103,7 +119,11 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.bold,
-                                  color: isSelected ? Colors.black : (isDark ? Colors.white70 : Colors.black87),
+                                  color: isSelected
+                                      ? Colors.black
+                                      : (isDark
+                                            ? Colors.white70
+                                            : Colors.black87),
                                 ),
                               ),
                             ),
@@ -114,17 +134,28 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
 
                     // Active Event Pill
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
-                        color: (activeClip['color'] as Color).withValues(alpha: 0.15),
+                        color: (activeClip['color'] as Color).withValues(
+                          alpha: 0.15,
+                        ),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: (activeClip['color'] as Color).withValues(alpha: 0.4),
+                          color: (activeClip['color'] as Color).withValues(
+                            alpha: 0.4,
+                          ),
                         ),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.fiber_manual_record_rounded, size: 10, color: activeClip['color'] as Color),
+                          Icon(
+                            Icons.fiber_manual_record_rounded,
+                            size: 10,
+                            color: activeClip['color'] as Color,
+                          ),
                           const SizedBox(width: 6),
                           Text(
                             'EVENT: ${activeClip['trigger'].toString().toUpperCase()}',
@@ -151,7 +182,9 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                       color: const Color(0xFF07090E),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder,
+                        color: isDark
+                            ? CockpitTheme.darkBorder
+                            : CockpitTheme.lightBorder,
                       ),
                     ),
                     child: ClipRRect(
@@ -162,7 +195,11 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                           Container(
                             decoration: const BoxDecoration(
                               gradient: LinearGradient(
-                                colors: [Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF020617)],
+                                colors: [
+                                  Color(0xFF1E293B),
+                                  Color(0xFF0F172A),
+                                  Color(0xFF020617),
+                                ],
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                               ),
@@ -174,7 +211,9 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                                   Icon(
                                     Icons.videocam_rounded,
                                     size: 56,
-                                    color: CockpitTheme.cyanGlow.withValues(alpha: 0.6),
+                                    color: CockpitTheme.cyanGlow.withValues(
+                                      alpha: 0.6,
+                                    ),
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
@@ -188,7 +227,10 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                                   const SizedBox(height: 4),
                                   Text(
                                     '${activeClip['timestamp']} • HDR Matrix Optical Sensor',
-                                    style: const TextStyle(fontSize: 12, color: Colors.white54),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.white54,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -200,7 +242,10 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                             top: 14,
                             left: 18,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.black54,
                                 borderRadius: BorderRadius.circular(6),
@@ -223,17 +268,24 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                             right: 0,
                             bottom: 0,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
                               color: Colors.black87,
                               child: Row(
                                 children: [
                                   IconButton(
                                     icon: Icon(
-                                      _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                      _isPlaying
+                                          ? Icons.pause_rounded
+                                          : Icons.play_arrow_rounded,
                                       color: CockpitTheme.cyanGlow,
                                       size: 26,
                                     ),
-                                    onPressed: () => setState(() => _isPlaying = !_isPlaying),
+                                    onPressed: () => setState(
+                                      () => _isPlaying = !_isPlaying,
+                                    ),
                                   ),
                                   Expanded(
                                     child: SliderTheme(
@@ -242,19 +294,26 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                                         activeTrackColor: CockpitTheme.cyanGlow,
                                         inactiveTrackColor: Colors.white24,
                                         thumbColor: CockpitTheme.cyanGlow,
-                                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                                        thumbShape: const RoundSliderThumbShape(
+                                          enabledThumbRadius: 6,
+                                        ),
                                       ),
                                       child: Slider(
                                         value: _playbackSeconds,
                                         min: 0.0,
                                         max: _clipDuration,
-                                        onChanged: (v) => setState(() => _playbackSeconds = v),
+                                        onChanged: (v) => setState(
+                                          () => _playbackSeconds = v,
+                                        ),
                                       ),
                                     ),
                                   ),
                                   Text(
                                     '00:${_playbackSeconds.toInt().toString().padLeft(2, '0')} / 01:00',
-                                    style: const TextStyle(fontSize: 11.5, color: Colors.white70),
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: Colors.white70,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -281,10 +340,14 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: isDark ? CockpitTheme.darkCard : CockpitTheme.lightCard,
+                    color: isDark
+                        ? CockpitTheme.darkCard
+                        : CockpitTheme.lightCard,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder,
+                      color: isDark
+                          ? CockpitTheme.darkBorder
+                          : CockpitTheme.lightBorder,
                     ),
                   ),
                   child: Column(
@@ -295,7 +358,11 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.usb_rounded, size: 20, color: CockpitTheme.cyanGlow),
+                              const Icon(
+                                Icons.usb_rounded,
+                                size: 20,
+                                color: CockpitTheme.cyanGlow,
+                              ),
                               const SizedBox(width: 8),
                               Text(
                                 'Samsung T7 Shield 1TB',
@@ -308,14 +375,23 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                             ],
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
-                              color: CockpitTheme.statusGreen.withValues(alpha: 0.15),
+                              color: CockpitTheme.statusGreen.withValues(
+                                alpha: 0.15,
+                              ),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: const Text(
                               'READY',
-                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: CockpitTheme.statusGreen),
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.bold,
+                                color: CockpitTheme.statusGreen,
+                              ),
                             ),
                           ),
                         ],
@@ -327,8 +403,12 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                         child: LinearProgressIndicator(
                           value: 0.658,
                           minHeight: 6,
-                          backgroundColor: isDark ? Colors.white12 : Colors.black12,
-                          valueColor: const AlwaysStoppedAnimation<Color>(CockpitTheme.cyanGlow),
+                          backgroundColor: isDark
+                              ? Colors.white12
+                              : Colors.black12,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            CockpitTheme.cyanGlow,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -344,18 +424,35 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(double.infinity, 32),
                           padding: const EdgeInsets.symmetric(vertical: 6),
-                          side: BorderSide(color: isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          side: BorderSide(
+                            color: isDark
+                                ? CockpitTheme.darkBorder
+                                : CockpitTheme.lightBorder,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
-                        icon: const Icon(Icons.cleaning_services_rounded, size: 14),
-                        label: const Text('Format USB Drive', style: TextStyle(fontSize: 11)),
+                        icon: const Icon(
+                          Icons.cleaning_services_rounded,
+                          size: 14,
+                        ),
+                        label: const Text(
+                          'Format USB Drive',
+                          style: TextStyle(fontSize: 11),
+                        ),
                         onPressed: () {
                           App.dialog(
                             AlertDialog(
                               title: const Text('Format USB Storage'),
-                              content: const Text('Formatting will erase all dashcam and sentry clips. Continue?'),
+                              content: const Text(
+                                'Formatting will erase all dashcam and sentry clips. Continue?',
+                              ),
                               actions: [
-                                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('Cancel'),
+                                ),
                                 ElevatedButton(
                                   onPressed: () {
                                     Navigator.pop(context);
@@ -363,7 +460,10 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                                       _clips.clear();
                                       _selectedClipIndex = 0;
                                     });
-                                    App.snackbar('USB Formatted', 'Dashcam partition formatted with exFAT (1000 GB free)');
+                                    App.snackbar(
+                                      'USB Formatted',
+                                      'Dashcam partition formatted with exFAT (1000 GB free)',
+                                    );
                                   },
                                   child: const Text('Format'),
                                 ),
@@ -397,10 +497,15 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                         if (_clips.isNotEmpty) {
                           final removed = _clips.removeAt(_selectedClipIndex);
                           if (_selectedClipIndex >= _clips.length) {
-                            _selectedClipIndex = _clips.isEmpty ? 0 : _clips.length - 1;
+                            _selectedClipIndex = _clips.isEmpty
+                                ? 0
+                                : _clips.length - 1;
                           }
                           setState(() {});
-                          App.snackbar('Incident Deleted', 'Removed clip "${removed['title']}" from USB storage');
+                          App.snackbar(
+                            'Incident Deleted',
+                            'Removed clip "${removed['title']}" from USB storage',
+                          );
                         }
                       },
                     ),
@@ -420,16 +525,23 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                         onTap: () => setState(() => _selectedClipIndex = index),
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? CockpitTheme.cyanGlow.withValues(alpha: 0.12)
-                                : (isDark ? CockpitTheme.darkCard : CockpitTheme.lightCard),
+                                : (isDark
+                                      ? CockpitTheme.darkCard
+                                      : CockpitTheme.lightCard),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: isSelected
                                   ? CockpitTheme.cyanGlow
-                                  : (isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder),
+                                  : (isDark
+                                        ? CockpitTheme.darkBorder
+                                        : CockpitTheme.lightBorder),
                               width: isSelected ? 1.4 : 1.0,
                             ),
                           ),
@@ -453,7 +565,9 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
-                                        color: isDark ? Colors.white : Colors.black87,
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colors.black87,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -463,7 +577,9 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                                       '${clip['timestamp']} • ${clip['size']}',
                                       style: TextStyle(
                                         fontSize: 10.5,
-                                        color: isDark ? Colors.white54 : Colors.black54,
+                                        color: isDark
+                                            ? Colors.white54
+                                            : Colors.black54,
                                       ),
                                     ),
                                   ],
@@ -474,7 +590,9 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: isDark ? Colors.white70 : Colors.black87,
+                                  color: isDark
+                                      ? Colors.white70
+                                      : Colors.black87,
                                 ),
                               ),
                             ],
