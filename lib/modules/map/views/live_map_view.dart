@@ -79,6 +79,9 @@ class _LiveMapViewState extends State<LiveMapView> {
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.autoforge.autoforge',
                 maxZoom: 19,
+                errorTileCallback: (tile, error, stackTrace) {
+                  // Gracefully handle offline or network restrictions
+                },
               ),
 
               // Polyline Route from Vehicle to Destination

@@ -8,7 +8,8 @@ import 'modules/cockpit/views/cockpit_home_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Initialize POSIX crash-safe atomic AppStorage for in-car telemetry & profile
+  // 1. Initialize POSIX crash-safe atomic AppStorage for default and in-car telemetry
+  await App.initStorage();
   await AppStorage.init(container: 'autoforge_car');
 
   // 2. Register core TelemetryController in AppLocator service registry
