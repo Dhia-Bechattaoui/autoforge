@@ -2,78 +2,171 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
+import '../hardware/obd_service.dart';
 
-/// Central Vehicle Telemetry Controller managing real-time CAN-Bus / OBD-II signals.
+/// Audio Track item for automotive media player
+class MediaTrack {
+  final String title;
+  final String artist;
+  final String album;
+  final int durationSeconds;
+  final List<Color> gradient;
+
+  const MediaTrack({
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.durationSeconds,
+    required this.gradient,
+  });
+}
+
+/// Central Automotive Vehicle Telemetry & Controller.
 ///
-/// Extends [AppController] from `appforge` to gain automated OS lifecycle awareness,
-/// high-frequency atomic observables ([Rx]), and context-free overlay dispatching.
+/// Powers real-time CAN-bus signals, OBD-II ECU queries, interactive car body controls,
+/// dual-zone HVAC, navigation guidance, and media playback.
 class TelemetryController extends AppController {
-  // Navigation Active Dock Index (0: Cluster, 1: Navigation, 2: Climate, 3: Media, 4: Diagnostics)
+  final ObdService obdService = ObdService();
+
+  // Active View Tab (0: Cluster, 1: Vehicle Controls, 2: Live Map, 3: Climate, 4: Media, 5: OBD Diagnostics)
   final activeTabIndex = 0.obs;
 
-  // Real-time Powertrain Telemetry
+  // --- Real-time Powertrain Telemetry ---
   final speed = 0.obs;
   final rpm = 0.0.obs;
-  final batteryLevel = 84.obs;
-  final powerKw = 0.0.obs; // Negative = Regenerative braking, Positive = Motor output
-  final gear = 'P'.obs; // P, R, N, D, S
-  final isVehicleReady = true.obs;
+  final batteryLevel = 82.obs; // %
+  final powerKw = 0.0.obs; // Negative = Regen, Positive = Motor output
+  final gear = 'P'.obs; // P, R, N, D
   final driveMode = 'Comfort'.obs; // Comfort, Sport, Eco
-  final estimatedRangeKm = 428.obs;
+  final estimatedRangeKm = 435.obs;
   final lifetimeOdometer = 12450.6.obs;
+  final tripDistanceKm = 34.2.obs;
+  final cabinTemp = 21.0.obs;
+  final isVehicleReady = true.obs;
 
-  // ADAS / Lane Assist & Lighting
+  // --- Vehicle Body Controls (Doors, Lids, Locks) ---
+  final doorFL = false.obs;
+  final doorFR = false.obs;
+  final doorRL = false.obs;
+  final doorRR = false.obs;
+  final frunkOpen = false.obs;
+  final trunkOpen = false.obs;
+  final chargePortOpen = false.obs;
+  final isVehicleLocked = false.obs;
+  final sentryModeActive = false.obs;
+
+  // --- Lighting & Visibility ---
+  final exteriorLightMode = 'AUTO'.obs; // OFF, PARKING, ON, AUTO
+  final highBeamsOn = false.obs;
+  final fogLightsOn = false.obs;
+  final hazardsOn = false.obs;
+  final ambientColorIndex = 0.obs; // 0: Cyan, 1: Violet, 2: Amber, 3: Crimson, 4: Emerald
+  final cabinDomeLightsOn = false.obs;
+
+  // --- Driving Dynamics & Chassis ---
+  final accelerationMode = 'Standard'.obs; // Chill, Standard, Insane
+  final steeringMode = 'Standard'.obs; // Comfort, Standard, Sport
+  final stoppingMode = 'Hold'.obs; // Creep, Roll, Hold
+  final suspensionHeight = 'Standard'.obs; // Low, Standard, High, Very High
+  final regenBrakingMode = 'Standard'.obs; // Low, Standard
+
+  // --- ADAS & Road Perspective ---
   final isLaneAssistActive = true.obs;
-  final isHeadlightsOn = false.obs;
-  final isHazardsOn = false.obs;
-  final isCruiseControlOn = false.obs;
-  final laneRoadOffset = 0.0.obs; // For animating lane lines
+  final laneRoadOffset = 0.0.obs;
+  final cruiseControlSpeed = 120.obs;
+  final isCruiseControlActive = false.obs;
 
-  // Dual-Zone Climate HVAC
+  // --- Dual-Zone Climate HVAC ---
   final driverTemp = 21.5.obs;
   final passengerTemp = 22.0.obs;
   final fanSpeed = 3.obs; // 1 - 5
   final isAcAuto = true.obs;
+  final isAcCompressorOn = true.obs;
   final isFrontDefrost = false.obs;
   final isRearDefrost = false.obs;
   final seatWarmerLeft = 1.obs; // 0 (off), 1, 2, 3
   final seatWarmerRight = 0.obs;
   final isAirRecirc = true.obs;
 
-  // Tire Pressure Monitoring System (TPMS in PSI)
-  final tpmsFL = 34.obs;
-  final tpmsFR = 34.obs;
-  final tpmsRL = 33.obs;
-  final tpmsRR = 33.obs;
+  // --- Tire Pressure Monitoring System (TPMS in PSI) ---
+  final tpmsFL = 35.obs;
+  final tpmsFR = 35.obs;
+  final tpmsRL = 34.obs;
+  final tpmsRR = 34.obs;
 
-  // Media Player State
+  // --- Automotive Media Player & Audio Engine ---
+  final playlist = const [
+    MediaTrack(
+      title: 'Midnight City',
+      artist: 'M83',
+      album: 'Hurry Up, We\'re Dreaming',
+      durationSeconds: 244,
+      gradient: [Color(0xFF00E5FF), Color(0xFF7C4DFF)],
+    ),
+    MediaTrack(
+      title: 'Nightcall',
+      artist: 'Kavinsky',
+      album: 'OutRun',
+      durationSeconds: 259,
+      gradient: [Color(0xFFFF3D00), Color(0xFF651FFF)],
+    ),
+    MediaTrack(
+      title: 'Starboy',
+      artist: 'The Weeknd ft. Daft Punk',
+      album: 'Starboy',
+      durationSeconds: 230,
+      gradient: [Color(0xFFFF9100), Color(0xFFD50000)],
+    ),
+    MediaTrack(
+      title: 'Resonance',
+      artist: 'HOME',
+      album: 'Odyssey',
+      durationSeconds: 212,
+      gradient: [Color(0xFF00E676), Color(0xFF00B0FF)],
+    ),
+  ];
+
+  final currentTrackIndex = 0.obs;
   final mediaPlaying = true.obs;
-  final mediaProgress = 0.35.obs; // 0.0 - 1.0
-  final mediaVolume = 62.obs; // 0 - 100
-  final currentArtist = 'M83'.obs;
-  final currentTrack = 'Midnight City'.obs;
+  final mediaElapsedSeconds = 48.obs;
+  final mediaVolume = 65.obs; // 0 - 100
+  final audioPreset = 'Dolby Atmos Surround'.obs;
+  final eqSpectrumBars = List.generate(16, (i) => 0.4).obs;
 
-  // Simulation Engine State
+  // --- Simulation & Telemetry Loop ---
   final isSimulating = false.obs;
-  Timer? _simTimer;
+  Timer? _telemetryTimer;
+  Timer? _mediaTimer;
   bool _simAccelerating = true;
 
   @override
   void onInit() {
     super.onInit();
-    _loadPersistedProfile();
+    _loadPersistedSettings();
+    _startBackgroundTimers();
   }
 
   @override
   void onClose() {
-    _simTimer?.cancel();
+    _telemetryTimer?.cancel();
+    _mediaTimer?.cancel();
+    obdService.disconnect();
     super.onClose();
   }
 
-  // --- AppStorage Persistence ---
+  void _startBackgroundTimers() {
+    // 60 FPS / 20ms High-Frequency UI Telemetry Loop
+    _telemetryTimer = Timer.periodic(const Duration(milliseconds: 33), (_) {
+      _tickTelemetry();
+    });
 
-  void _loadPersistedProfile() {
-    // Read from POSIX crash-safe atomic AppStorage box
+    // 1-second Audio Progress Timer & EQ Waveform animator
+    _mediaTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      _tickMedia();
+    });
+  }
+
+  void _loadPersistedSettings() {
     final storage = App.storageBox('autoforge_car');
     final savedDriverTemp = storage.read<double>('driver_temp');
     if (savedDriverTemp != null) driverTemp.value = savedDriverTemp;
@@ -86,31 +179,28 @@ class TelemetryController extends AppController {
 
     final savedOdo = storage.read<double>('lifetime_odometer');
     if (savedOdo != null) lifetimeOdometer.value = savedOdo;
+
+    final savedAmbient = storage.read<int>('ambient_color');
+    if (savedAmbient != null) ambientColorIndex.value = savedAmbient;
   }
 
-  Future<void> saveProfileToDisk() async {
-    // Showcase App.showLoading() context-free loader
-    App.showLoading(message: 'Saving profile to storage...');
-    await Future.delayed(const Duration(milliseconds: 600));
+  Future<void> saveSettingsToStorage() async {
+    App.showLoading(message: 'Saving vehicle settings to crash-safe storage...');
+    await Future.delayed(const Duration(milliseconds: 500));
 
     final storage = App.storageBox('autoforge_car');
     storage.write('driver_temp', driverTemp.value);
     storage.write('passenger_temp', passengerTemp.value);
     storage.write('drive_mode', driveMode.value);
     storage.write('lifetime_odometer', lifetimeOdometer.value);
+    storage.write('ambient_color', ambientColorIndex.value);
     await storage.save();
 
     App.hideLoading();
-
-    // Trigger context-free success snackbar
-    App.snackbar(
-      'AutoForge',
-      'profile_saved'.tr,
-      type: AppSnackbarType.success,
-    );
+    App.snackbar('AutoForge', 'profile_saved'.tr, type: AppSnackbarType.success);
   }
 
-  // --- Telemetry Controls & Simulation Loop ---
+  // --- Telemetry Physics Engine ---
 
   void toggleDriveSimulation() {
     if (isSimulating.value) {
@@ -124,11 +214,6 @@ class TelemetryController extends AppController {
     isSimulating.value = true;
     gear.value = 'D';
     _simAccelerating = true;
-
-    _simTimer?.cancel();
-    _simTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
-      _tickSimulation();
-    });
   }
 
   void stopDriveSimulation() {
@@ -136,82 +221,125 @@ class TelemetryController extends AppController {
     _simAccelerating = false;
   }
 
-  void _tickSimulation() {
+  void _tickTelemetry() {
     double current = speed.value.toDouble();
 
-    // Cycle between highway cruising (118 km/h) and deceleration
-    if (current >= 115) {
-      _simAccelerating = false;
-    } else if (current <= 50 && isSimulating.value) {
-      _simAccelerating = true;
-    }
+    if (isSimulating.value) {
+      if (current >= 124) {
+        _simAccelerating = false;
+      } else if (current <= 42) {
+        _simAccelerating = true;
+      }
 
-    if (!isSimulating.value && current <= 1) {
-      speed.value = 0;
-      rpm.value = 0.0;
-      powerKw.value = 0.0;
-      gear.value = 'P';
-      _simTimer?.cancel();
-      return;
-    }
+      if (_simAccelerating) {
+        current += 0.9 + (Random().nextDouble() * 0.4);
+        powerKw.value = (powerKw.value * 0.92 + (current * 0.72)).clamp(-60.0, 240.0);
+      } else {
+        current -= 1.4 + (Random().nextDouble() * 0.3);
+        powerKw.value = (powerKw.value * 0.88 - 32.0).clamp(-60.0, 240.0);
+      }
 
-    // Smooth physics acceleration/deceleration interpolation
-    if (_simAccelerating) {
-      current += 1.2 + (Random().nextDouble() * 0.4);
-      powerKw.value = (powerKw.value * 0.9 + (current * 0.65)).clamp(-50.0, 180.0);
+      final newSpeed = current.clamp(0.0, 240.0).round();
+      speed.value = newSpeed;
+      rpm.value = double.parse((newSpeed / 28.0).toStringAsFixed(1));
+      laneRoadOffset.value = (laneRoadOffset.value + (newSpeed / 18.0)) % 100.0;
+      tripDistanceKm.value = double.parse((tripDistanceKm.value + 0.001).toStringAsFixed(2));
+      lifetimeOdometer.value = double.parse((lifetimeOdometer.value + 0.001).toStringAsFixed(2));
     } else {
-      current -= 1.8 + (Random().nextDouble() * 0.3);
-      // Negative kW represents regenerative braking recapture!
-      powerKw.value = (powerKw.value * 0.9 - 28.0).clamp(-50.0, 180.0);
+      // Decelerate to 0 when not simulating
+      if (current > 0) {
+        current = max(0.0, current - 1.8);
+        speed.value = current.round();
+        rpm.value = double.parse((current / 28.0).toStringAsFixed(1));
+        powerKw.value = max(0.0, powerKw.value * 0.85);
+        if (speed.value == 0) {
+          gear.value = 'P';
+          powerKw.value = 0.0;
+        }
+      }
     }
+  }
 
-    final newSpeed = current.clamp(0.0, 220.0).round();
-    speed.value = newSpeed;
-    rpm.value = double.parse((newSpeed / 30.0).toStringAsFixed(1));
-
-    // Update lane line animation offset for ADAS visualizer
-    laneRoadOffset.value = (laneRoadOffset.value + (newSpeed / 20.0)) % 100.0;
-
-    // Simulate odometer accumulation
-    lifetimeOdometer.value = double.parse((lifetimeOdometer.value + 0.002).toStringAsFixed(2));
-
-    // Advance media progress
+  void _tickMedia() {
     if (mediaPlaying.value) {
-      mediaProgress.value = (mediaProgress.value + 0.0008) % 1.0;
+      final currentTrack = playlist[currentTrackIndex.value];
+      if (mediaElapsedSeconds.value < currentTrack.durationSeconds) {
+        mediaElapsedSeconds.value++;
+      } else {
+        nextTrack();
+      }
+
+      // Generate dancing audio spectrum bars
+      final rand = Random();
+      final updated = List<double>.generate(16, (i) {
+        final base = (sin(mediaElapsedSeconds.value * 1.5 + i * 0.6) + 1.0) / 2.0;
+        return (base * 0.65 + rand.nextDouble() * 0.35).clamp(0.1, 1.0);
+      });
+      eqSpectrumBars.value = updated;
     }
   }
 
-  // --- Car Hardware Triggers ---
+  // --- Interactive Vehicle Body Methods ---
 
-  void toggleHeadlights() {
-    isHeadlightsOn.value = !isHeadlightsOn.value;
+  void toggleDoor(String door) {
+    switch (door) {
+      case 'FL':
+        doorFL.value = !doorFL.value;
+      case 'FR':
+        doorFR.value = !doorFR.value;
+      case 'RL':
+        doorRL.value = !doorRL.value;
+      case 'RR':
+        doorRR.value = !doorRR.value;
+      case 'FRUNK':
+        frunkOpen.value = !frunkOpen.value;
+      case 'TRUNK':
+        trunkOpen.value = !trunkOpen.value;
+      case 'CHARGE':
+        chargePortOpen.value = !chargePortOpen.value;
+    }
   }
 
-  void toggleHazards() {
-    isHazardsOn.value = !isHazardsOn.value;
+  void cycleExteriorLights() {
+    switch (exteriorLightMode.value) {
+      case 'OFF':
+        exteriorLightMode.value = 'PARKING';
+      case 'PARKING':
+        exteriorLightMode.value = 'ON';
+      case 'ON':
+        exteriorLightMode.value = 'AUTO';
+      case 'AUTO':
+        exteriorLightMode.value = 'OFF';
+    }
   }
 
-  void shiftGear(String newGear) {
-    gear.value = newGear;
+  void toggleHighBeams() => highBeamsOn.value = !highBeamsOn.value;
+  void toggleFogLights() => fogLightsOn.value = !fogLightsOn.value;
+  void toggleHazards() => hazardsOn.value = !hazardsOn.value;
+  void toggleLock() => isVehicleLocked.value = !isVehicleLocked.value;
+  void toggleSentryMode() => sentryModeActive.value = !sentryModeActive.value;
+
+  void setAmbientColor(int index) {
+    ambientColorIndex.value = index;
+    App.storageBox('autoforge_car').write('ambient_color', index);
   }
+
+  // --- HVAC Controls ---
 
   void adjustDriverTemp(double delta) {
-    final updated = (driverTemp.value + delta).clamp(16.0, 30.0);
-    driverTemp.value = double.parse(updated.toStringAsFixed(1));
+    final v = (driverTemp.value + delta).clamp(16.0, 30.0);
+    driverTemp.value = double.parse(v.toStringAsFixed(1));
   }
 
   void adjustPassengerTemp(double delta) {
-    final updated = (passengerTemp.value + delta).clamp(16.0, 30.0);
-    passengerTemp.value = double.parse(updated.toStringAsFixed(1));
+    final v = (passengerTemp.value + delta).clamp(16.0, 30.0);
+    passengerTemp.value = double.parse(v.toStringAsFixed(1));
   }
 
-  void setFanSpeed(int speed) {
-    fanSpeed.value = speed.clamp(1, 5);
-  }
-
-  void toggleAcAuto() {
-    isAcAuto.value = !isAcAuto.value;
-  }
+  void setFanSpeed(int s) => fanSpeed.value = s.clamp(1, 5);
+  void toggleAcAuto() => isAcAuto.value = !isAcAuto.value;
+  void toggleFrontDefrost() => isFrontDefrost.value = !isFrontDefrost.value;
+  void toggleRearDefrost() => isRearDefrost.value = !isRearDefrost.value;
 
   void cycleSeatWarmer(bool isLeft) {
     if (isLeft) {
@@ -221,61 +349,73 @@ class TelemetryController extends AppController {
     }
   }
 
-  void toggleMediaPlay() {
-    mediaPlaying.value = !mediaPlaying.value;
+  // --- Media Controls ---
+
+  void togglePlay() => mediaPlaying.value = !mediaPlaying.value;
+
+  void nextTrack() {
+    currentTrackIndex.value = (currentTrackIndex.value + 1) % playlist.length;
+    mediaElapsedSeconds.value = 0;
   }
 
-  void setVolume(double val) {
-    mediaVolume.value = val.round().clamp(0, 100);
+  void prevTrack() {
+    if (mediaElapsedSeconds.value > 4) {
+      mediaElapsedSeconds.value = 0;
+    } else {
+      currentTrackIndex.value =
+          (currentTrackIndex.value - 1 + playlist.length) % playlist.length;
+      mediaElapsedSeconds.value = 0;
+    }
   }
 
-  /// Triggers a simulated low tire pressure warning modal using context-free App.showDialog.
+  void seekTrack(double progress) {
+    final current = playlist[currentTrackIndex.value];
+    mediaElapsedSeconds.value = (progress * current.durationSeconds).round();
+  }
+
+  void setVolume(double val) => mediaVolume.value = val.round().clamp(0, 100);
+
+  // --- Emergency Alerts ---
+
   void triggerTpmsWarning() {
-    tpmsFL.value = 24; // Drop front-left pressure
-
+    tpmsFL.value = 24; // Critical drop
     App.dialog(
       Dialog(
-        backgroundColor: const Color(0xFF1B1414),
+        backgroundColor: const Color(0xFF140D0D),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFFFF3D00), width: 1.5),
+          side: const BorderSide(color: Color(0xFFFF3D00), width: 2),
         ),
         child: Container(
-          padding: const EdgeInsets.all(24),
-          constraints: const BoxConstraints(maxWidth: 420),
+          padding: const EdgeInsets.all(28),
+          constraints: const BoxConstraints(maxWidth: 440),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.warning_amber_rounded, color: Color(0xFFFF3D00), size: 54),
+              const Icon(Icons.warning_amber_rounded, color: Color(0xFFFF3D00), size: 60),
               const SizedBox(height: 16),
               Text(
                 'tpms_alert_title'.tr,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Text(
                 'tpms_alert_body'.tr,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: Colors.white70, height: 1.4),
+                style: const TextStyle(fontSize: 14.5, color: Colors.white70, height: 1.4),
               ),
               const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF3D00),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    ),
-                    onPressed: () {
-                      App.back();
-                      // Reset to normal pressure
-                      tpmsFL.value = 34;
-                    },
-                    child: const Text('OK / Dismiss'),
-                  ),
-                ],
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF3D00),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                ),
+                onPressed: () {
+                  App.back();
+                  tpmsFL.value = 35; // Restore
+                },
+                child: const Text('Acknowledge / Dismiss', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           ),

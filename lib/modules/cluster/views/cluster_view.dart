@@ -129,29 +129,29 @@ class ClusterView extends StatelessWidget {
                     children: [
                       IconButton(
                         style: IconButton.styleFrom(
-                          backgroundColor: controller.isHeadlightsOn.value
+                          backgroundColor: controller.exteriorLightMode.value != 'OFF'
                               ? CockpitTheme.cyanGlow.withValues(alpha: 0.2)
                               : Colors.transparent,
                         ),
                         icon: Icon(
                           Icons.highlight_rounded,
-                          color: controller.isHeadlightsOn.value
+                          color: controller.exteriorLightMode.value != 'OFF'
                               ? CockpitTheme.cyanGlow
                               : (App.isDark ? Colors.white54 : Colors.black54),
                         ),
-                        onPressed: () => controller.toggleHeadlights(),
+                        onPressed: () => controller.cycleExteriorLights(),
                         tooltip: 'lights'.tr,
                       ),
                       8.gapX,
                       IconButton(
                         style: IconButton.styleFrom(
-                          backgroundColor: controller.isHazardsOn.value
+                          backgroundColor: controller.hazardsOn.value
                               ? CockpitTheme.alertRed.withValues(alpha: 0.2)
                               : Colors.transparent,
                         ),
                         icon: Icon(
                           Icons.warning_amber_rounded,
-                          color: controller.isHazardsOn.value
+                          color: controller.hazardsOn.value
                               ? CockpitTheme.alertRed
                               : (App.isDark ? Colors.white54 : Colors.black54),
                         ),
