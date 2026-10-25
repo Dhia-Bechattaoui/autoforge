@@ -13,6 +13,12 @@ import '../../map/views/live_map_view.dart';
 import '../../climate/views/climate_view.dart';
 import '../../media/views/automotive_media_view.dart';
 import '../../diagnostics/views/obd_diagnostics_view.dart';
+import '../../phone/views/phone_dialer_view.dart';
+import '../../settings/views/car_settings_view.dart';
+import '../../radio/views/radio_tuner_view.dart';
+import '../../theater/views/car_theater_view.dart';
+import '../../browser/views/car_browser_view.dart';
+import '../../dashcam/views/dashcam_files_view.dart';
 
 /// Master Automotive Cockpit Shell.
 ///
@@ -266,6 +272,18 @@ class _CockpitHomeScreenState extends State<CockpitHomeScreen> {
         return const AutomotiveMediaView();
       case 'APP_OBD':
         return const ObdDiagnosticsView();
+      case 'APP_PHONE':
+        return const PhoneDialerView();
+      case 'APP_SETTINGS':
+        return const CarSettingsView();
+      case 'APP_RADIO':
+        return const RadioTunerView();
+      case 'APP_THEATER':
+        return const CarTheaterView();
+      case 'APP_BROWSER':
+        return const CarBrowserView();
+      case 'APP_FILES':
+        return const DashcamFilesView();
       default:
         return AutomotiveDashboardView(
           controller: controller,
@@ -292,6 +310,18 @@ class _CockpitHomeScreenState extends State<CockpitHomeScreen> {
         return 'AutoForge • Media & Soundstage';
       case 'APP_OBD':
         return 'AutoForge • SAE J1979 OBD-II Diagnostics';
+      case 'APP_PHONE':
+        return 'AutoForge • Hands-Free Phone';
+      case 'APP_SETTINGS':
+        return 'AutoForge • System Settings & Profiles';
+      case 'APP_RADIO':
+        return 'AutoForge • FM & DAB+ Radio Tuner';
+      case 'APP_THEATER':
+        return 'AutoForge • Theater & Video Streaming';
+      case 'APP_BROWSER':
+        return 'AutoForge • In-Car Web Browser';
+      case 'APP_FILES':
+        return 'AutoForge • Dashcam & Sentry USB Media';
       default:
         return 'AutoForge Cockpit';
     }

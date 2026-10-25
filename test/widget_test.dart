@@ -46,5 +46,20 @@ void main() {
     expect(find.text('Digital Cluster'), findsOneWidget);
     expect(find.text('Vehicle Body'), findsOneWidget);
     expect(find.text('OBD-II Telemetry'), findsOneWidget);
+    expect(find.text('Radio & Tuner'), findsOneWidget);
+    expect(find.text('Theater'), findsOneWidget);
+    expect(find.text('Web Browser'), findsOneWidget);
+    expect(find.text('USB Drive'), findsOneWidget);
+
+    // 4. Tap Radio & Tuner app
+    await tester.tap(find.text('Radio & Tuner'));
+    await tester.pumpAndSettle();
+    expect(find.text('AutoForge • FM & DAB+ Radio Tuner'), findsOneWidget);
+    expect(find.text('Capital FM'), findsAtLeast(1));
+
+    // 5. Tap Map icon on the left rail to return directly to Dashboard
+    await tester.tap(find.byIcon(Icons.map_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('AutoForge • Multi-App Dashboard'), findsOneWidget);
   });
 }

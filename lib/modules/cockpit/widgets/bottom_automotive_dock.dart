@@ -189,7 +189,6 @@ class BottomAutomotiveDock extends StatelessWidget {
   }
 }
 
-
 class _TemperatureStepper extends StatelessWidget {
   final double temp;
   final VoidCallback onMinus;
