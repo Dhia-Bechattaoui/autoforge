@@ -40,8 +40,8 @@ class _NavigationViewState extends State<NavigationView> {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          CockpitTheme.cyanGlow.withOpacity(0.2),
-                          CockpitTheme.electricViolet.withOpacity(0.1),
+                          CockpitTheme.cyanGlow.withValues(alpha: 0.2),
+                          CockpitTheme.electricViolet.withValues(alpha: 0.1),
                         ],
                       ),
                       borderRadius: BorderRadius.circular(16.r),
@@ -175,7 +175,7 @@ class _NavigationViewState extends State<NavigationView> {
                       child: Container(
                         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
                         decoration: BoxDecoration(
-                          color: App.isDark ? Colors.black.withOpacity(0.75) : Colors.white.withOpacity(0.9),
+                          color: App.isDark ? Colors.black.withValues(alpha: 0.75) : Colors.white.withValues(alpha: 0.9),
                           borderRadius: BorderRadius.circular(12.r),
                           boxShadow: const [
                             BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 4)),
@@ -265,7 +265,7 @@ class _MapSimulationPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final gridPaint = Paint()
-      ..color = isDark ? Colors.white.withOpacity(0.04) : Colors.black.withOpacity(0.04)
+      ..color = isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.04)
       ..strokeWidth = 1;
 
     // Draw Map Grid Lines
@@ -284,7 +284,7 @@ class _MapSimulationPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     final routeGlow = Paint()
-      ..color = CockpitTheme.cyanGlow.withOpacity(0.3)
+      ..color = CockpitTheme.cyanGlow.withValues(alpha: 0.3)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 14
       ..strokeCap = StrokeCap.round
@@ -304,7 +304,7 @@ class _MapSimulationPainter extends CustomPainter {
 
     // Current Vehicle Puck Location
     final puckPos = Offset(size.width * 0.2, size.height * 0.85);
-    canvas.drawCircle(puckPos, 16, Paint()..color = CockpitTheme.cyanGlow.withOpacity(0.3));
+    canvas.drawCircle(puckPos, 16, Paint()..color = CockpitTheme.cyanGlow.withValues(alpha: 0.3));
     canvas.drawCircle(puckPos, 8, Paint()..color = CockpitTheme.cyanGlow);
     canvas.drawCircle(puckPos, 4, Paint()..color = Colors.white);
 

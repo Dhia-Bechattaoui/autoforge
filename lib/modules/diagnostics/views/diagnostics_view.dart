@@ -48,10 +48,10 @@ class DiagnosticsView extends StatelessWidget {
                             width: 140.w,
                             height: 240.h,
                             decoration: BoxDecoration(
-                              color: App.isDark ? Colors.white.withOpacity(0.04) : Colors.black.withOpacity(0.04),
+                              color: App.isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.04),
                               borderRadius: BorderRadius.circular(32.r),
                               border: Border.all(
-                                color: CockpitTheme.cyanGlow.withOpacity(0.3),
+                                color: CockpitTheme.cyanGlow.withValues(alpha: 0.3),
                                 width: 2,
                               ),
                             ),
@@ -59,7 +59,7 @@ class DiagnosticsView extends StatelessWidget {
                               child: Icon(
                                 Icons.directions_car_rounded,
                                 size: 64.r,
-                                color: CockpitTheme.cyanGlow.withOpacity(0.4),
+                                color: CockpitTheme.cyanGlow.withValues(alpha: 0.4),
                               ),
                             ),
                           ),
@@ -235,7 +235,7 @@ class _TpmsTireBadge extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
+        color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: color, width: 1.5),
       ),
@@ -294,7 +294,7 @@ class _HealthRow extends StatelessWidget {
         Container(
           padding: EdgeInsets.all(10.r),
           decoration: BoxDecoration(
-            color: accent.withOpacity(0.15),
+            color: accent.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(10.r),
           ),
           child: Icon(icon, color: accent, size: 22.r),

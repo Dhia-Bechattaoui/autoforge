@@ -56,7 +56,6 @@ class TelemetryController extends AppController {
   // Simulation Engine State
   final isSimulating = false.obs;
   Timer? _simTimer;
-  double _simTargetSpeed = 0.0;
   bool _simAccelerating = true;
 
   @override
@@ -125,7 +124,6 @@ class TelemetryController extends AppController {
     isSimulating.value = true;
     gear.value = 'D';
     _simAccelerating = true;
-    _simTargetSpeed = 118.0;
 
     _simTimer?.cancel();
     _simTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
@@ -136,7 +134,6 @@ class TelemetryController extends AppController {
   void stopDriveSimulation() {
     isSimulating.value = false;
     _simAccelerating = false;
-    _simTargetSpeed = 0.0;
   }
 
   void _tickSimulation() {
@@ -145,10 +142,8 @@ class TelemetryController extends AppController {
     // Cycle between highway cruising (118 km/h) and deceleration
     if (current >= 115) {
       _simAccelerating = false;
-      _simTargetSpeed = 45;
     } else if (current <= 50 && isSimulating.value) {
       _simAccelerating = true;
-      _simTargetSpeed = 118;
     }
 
     if (!isSimulating.value && current <= 1) {

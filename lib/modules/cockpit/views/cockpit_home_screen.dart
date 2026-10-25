@@ -116,7 +116,7 @@ class _CockpitHomeScreenState extends State<CockpitHomeScreen> {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                 decoration: BoxDecoration(
-                  color: CockpitTheme.statusGreen.withOpacity(0.18),
+                  color: CockpitTheme.statusGreen.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(6.r),
                 ),
                 child: Row(
@@ -215,7 +215,7 @@ class _CockpitHomeScreenState extends State<CockpitHomeScreen> {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                   decoration: BoxDecoration(
-                    color: CockpitTheme.cyanGlow.withOpacity(0.15),
+                    color: CockpitTheme.cyanGlow.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8.r),
                   ),
                   child: Text(
@@ -324,7 +324,7 @@ class _DockIconItem extends StatelessWidget {
         height: 60.r,
         decoration: BoxDecoration(
           color: isSelected
-              ? CockpitTheme.cyanGlow.withOpacity(0.18)
+              ? CockpitTheme.cyanGlow.withValues(alpha: 0.18)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(

@@ -130,7 +130,7 @@ class ClusterView extends StatelessWidget {
                       IconButton(
                         style: IconButton.styleFrom(
                           backgroundColor: controller.isHeadlightsOn.value
-                              ? CockpitTheme.cyanGlow.withOpacity(0.2)
+                              ? CockpitTheme.cyanGlow.withValues(alpha: 0.2)
                               : Colors.transparent,
                         ),
                         icon: Icon(
@@ -146,7 +146,7 @@ class ClusterView extends StatelessWidget {
                       IconButton(
                         style: IconButton.styleFrom(
                           backgroundColor: controller.isHazardsOn.value
-                              ? CockpitTheme.alertRed.withOpacity(0.2)
+                              ? CockpitTheme.alertRed.withValues(alpha: 0.2)
                               : Colors.transparent,
                         ),
                         icon: Icon(
@@ -191,7 +191,7 @@ class _DriveModeChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? CockpitTheme.electricViolet
-              : (App.isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.05)),
+              : (App.isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.05)),
           borderRadius: BorderRadius.circular(10.r),
           border: Border.all(
             color: isSelected ? CockpitTheme.electricViolet : Colors.transparent,

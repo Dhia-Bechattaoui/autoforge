@@ -31,7 +31,7 @@ class MediaView extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: CockpitTheme.cyanGlow.withOpacity(0.35),
+                      color: CockpitTheme.cyanGlow.withValues(alpha: 0.35),
                       blurRadius: 32,
                       spreadRadius: 4,
                       offset: const Offset(0, 8),
@@ -65,7 +65,7 @@ class MediaView extends StatelessWidget {
                       Container(
                         padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                         decoration: BoxDecoration(
-                          color: CockpitTheme.cyanGlow.withOpacity(0.15),
+                          color: CockpitTheme.cyanGlow.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6.r),
                         ),
                         child: Row(

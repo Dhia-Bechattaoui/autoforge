@@ -42,12 +42,12 @@ class AdasLaneView extends StatelessWidget {
                       width: 52.w,
                       height: 84.h,
                       decoration: BoxDecoration(
-                        color: CockpitTheme.cyanGlow.withOpacity(0.15),
+                        color: CockpitTheme.cyanGlow.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(16.r),
                         border: Border.all(color: CockpitTheme.cyanGlow, width: 2),
                         boxShadow: [
                           BoxShadow(
-                            color: CockpitTheme.cyanGlow.withOpacity(0.35),
+                            color: CockpitTheme.cyanGlow.withValues(alpha: 0.35),
                             blurRadius: 16,
                             spreadRadius: 2,
                           ),
@@ -119,8 +119,8 @@ class _RoadPerspectivePainter extends CustomPainter {
 
     // Vanishing Point Road Perspective
     final roadColor = isActive
-        ? CockpitTheme.statusGreen.withOpacity(0.12)
-        : (isDark ? Colors.white.withOpacity(0.04) : Colors.black.withOpacity(0.03));
+        ? CockpitTheme.statusGreen.withValues(alpha: 0.12)
+        : (isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.03));
 
     final roadPath = Path()
       ..moveTo(centerX - 40, horizonY)

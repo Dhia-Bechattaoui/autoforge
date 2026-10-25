@@ -224,10 +224,10 @@ class _TemperaturePod extends StatelessWidget {
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               side: BorderSide(
-                color: seatLevel > 0 ? CockpitTheme.sportOrange : Colors.grey.withOpacity(0.4),
+                color: seatLevel > 0 ? CockpitTheme.sportOrange : Colors.grey.withValues(alpha: 0.4),
               ),
               backgroundColor: seatLevel > 0
-                  ? CockpitTheme.sportOrange.withOpacity(0.15)
+                  ? CockpitTheme.sportOrange.withValues(alpha: 0.15)
                   : Colors.transparent,
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
@@ -361,8 +361,8 @@ class _ActionSquareButton extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
         decoration: BoxDecoration(
           color: isActive
-              ? CockpitTheme.cyanGlow.withOpacity(0.18)
-              : (App.isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.04)),
+              ? CockpitTheme.cyanGlow.withValues(alpha: 0.18)
+              : (App.isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04)),
           borderRadius: BorderRadius.circular(10.r),
           border: Border.all(
             color: isActive ? CockpitTheme.cyanGlow : Colors.transparent,
