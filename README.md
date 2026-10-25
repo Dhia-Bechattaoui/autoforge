@@ -91,6 +91,52 @@ Unlike basic prototypes, **AutoForge** mirrors the architecture of production fl
 
 ---
 
+## 🏎️ Production Mock Car Server (Node.js)
+
+AutoForge includes a zero-dependency Node.js mock car server that acts as a real connected vehicle ECU, CAN-bus network, and ELM327 OBD-II adapter.
+
+### Starting the Server
+```bash
+node server/mock_car_server.js
+# Or with npm:
+cd server && npm start
+```
+
+### Network Interfaces & Protocols
+* **ELM327 OBD-II TCP Socket (`0.0.0.0:35000`):**
+  * Standard AT Commands (`ATZ`, `ATE0`, `ATSP0`, `ATRV` battery voltage).
+  * SAE J1979 Mode 01 PIDs: `01 0C` (RPM), `01 0D` (Speed), `01 05` (Coolant Temp), `01 11` (Throttle %), `01 04` (Engine Load %), `01 2F` (Fuel/Battery SoC %).
+  * SAE J1979 Mode 03 & Mode 04: Real-time DTC fault code reading and ECU clearing.
+* **HTTP REST & Real-Time SSE CAN Stream (`0.0.0.0:35001`):**
+  * `GET  /api/car/state` -> Instant vehicle state snapshot.
+  * `GET  /api/car/stream` -> 30 Hz real-time Server-Sent Events (SSE) telemetry broadcast.
+  * `POST /api/car/control` -> Directly set vehicle actuators (gear, speed, doors, lids).
+  * `POST /api/car/dtc/inject` -> Inject ECU diagnostic fault codes (e.g. `P0420`, `U0100`).
+  * `POST /api/car/dtc/clear` -> Clear all diagnostic trouble codes.
+
+### Interactive Terminal HUD & Keyboard Driving
+When running `node server/mock_car_server.js` in your terminal, drive the car interactively:
+* `[W]` : Accelerate (+8 km/h, increases motor output kW and calculated RPM)
+* `[S]` : Brake (-12 km/h, activates regenerative braking)
+* `[P] [R] [N] [D]` : Electronic PRND Shifter
+* `[1] [2] [3] [4]` : Toggle Front/Rear Doors (FL, FR, RL, RR)
+* `[F]` : Toggle Front Trunk (Frunk)
+* `[T]` : Toggle Rear Trunk
+* `[C]` : Toggle Charge Port Door
+* `[L]` : Toggle Central Vehicle Locking
+* `[E]` : Inject Check Engine Fault Code (SAE J2012 DTC)
+* `[K]` : Clear Diagnostic Trouble Codes
+* `[A]` : Toggle Autonomous Auto-Cruise Loop
+* `[Q]` : Quit Server
+
+### Connecting the Flutter App
+1. Launch the mock server in a terminal: `node server/mock_car_server.js`.
+2. In the AutoForge app, open **Diagnostics / OBD-II** (or tap the wrench icon).
+3. Tap **Local Mock (127.0.0.1)** and hit **Connect**.
+4. The app continuously polls live PIDs and mirrors the car's speed, RPM, battery, doors, and DTC faults in real time!
+
+---
+
 ## 🚀 Running Locally
 
 ```bash

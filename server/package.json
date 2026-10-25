@@ -1,0 +1,12 @@
+{
+  "name": "autoforge-mock-car-server",
+  "version": "1.0.0",
+  "description": "Production ELM327 OBD-II and CAN-bus Mock Car Server for AutoForge IVI",
+  "main": "mock_car_server.js",
+  "scripts": {
+    "start": "node mock_car_server.js"
+  },
+  "keywords": ["automotive", "obd2", "elm327", "can-bus", "ivi", "simulator"],
+  "author": "AutoForge Automotive Engineering",
+  "license": "MIT"
+}

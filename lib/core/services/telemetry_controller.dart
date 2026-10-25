@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../hardware/obd_service.dart';
+import '../hardware/mock_car_server.dart';
 
 /// Audio Track item for automotive media player
 class MediaTrack {
@@ -30,6 +31,7 @@ class MediaTrack {
 /// dual-zone HVAC, navigation guidance, and media playback.
 class TelemetryController extends AppController {
   final ObdService obdService = ObdService();
+  final MockCarClient mockCarClient = MockCarClient();
   final AudioPlayer audioPlayer = AudioPlayer();
 
   // Active View Tab (0: Cluster, 1: Vehicle Controls, 2: Live Map, 3: Climate, 4: Media, 5: OBD Diagnostics)
@@ -171,6 +173,46 @@ class TelemetryController extends AppController {
     super.onInit();
     _loadPersistedSettings();
     _startBackgroundTimers();
+    _setupHardwareStreams();
+  }
+
+  void _setupHardwareStreams() {
+    // 1. Listen to ELM327 OBD-II live cyclic PID updates
+    obdService.dataStream.listen((data) {
+      if (obdService.isConnected) {
+        if (data.containsKey('speed')) {
+          speed.value = data['speed'] as int;
+        }
+        if (data.containsKey('rpm')) {
+          final int rawRpm = data['rpm'] as int;
+          rpm.value = double.parse((rawRpm / 1000.0).toStringAsFixed(2));
+        }
+        if (data.containsKey('batteryLevel')) {
+          batteryLevel.value = data['batteryLevel'] as int;
+        }
+        if (data.containsKey('coolantTemp')) {
+          cabinTemp.value = double.parse(((data['coolantTemp'] as double) / 4.1).toStringAsFixed(1));
+        }
+      }
+    });
+
+    // 2. Listen to 30 Hz Node.js Mock Car Server REST/SSE CAN-bus updates
+    mockCarClient.stateStream.listen((state) {
+      speed.value = state.speed;
+      rpm.value = double.parse((state.rpm / 1000.0).toStringAsFixed(2));
+      gear.value = state.gear;
+      powerKw.value = state.powerKw;
+      batteryLevel.value = state.batteryLevel;
+      cabinTemp.value = state.cabinTemp;
+      doorFL.value = state.doors['FL'] ?? doorFL.value;
+      doorFR.value = state.doors['FR'] ?? doorFR.value;
+      doorRL.value = state.doors['RL'] ?? doorRL.value;
+      doorRR.value = state.doors['RR'] ?? doorRR.value;
+      frunkOpen.value = state.doors['frunk'] ?? frunkOpen.value;
+      trunkOpen.value = state.doors['trunk'] ?? trunkOpen.value;
+      chargePortOpen.value = state.doors['chargePort'] ?? chargePortOpen.value;
+      isVehicleLocked.value = state.isLocked;
+    });
   }
 
   @override
@@ -179,6 +221,7 @@ class TelemetryController extends AppController {
     _mediaTimer?.cancel();
     audioPlayer.dispose();
     obdService.disconnect();
+    mockCarClient.stopEventStream();
     super.onClose();
   }
 
@@ -283,6 +326,11 @@ class TelemetryController extends AppController {
   }
 
   void _tickTelemetry() {
+    if (obdService.isConnected || mockCarClient.isStreaming) {
+      // Live vehicle hardware stream is active: do not override physics
+      return;
+    }
+
     double current = speed.value.toDouble();
 
     if (isSimulating.value) {

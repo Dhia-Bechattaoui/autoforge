@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
 
@@ -14,31 +15,65 @@ class ObdDiagnosticsView extends StatefulWidget {
 
 class _ObdDiagnosticsViewState extends State<ObdDiagnosticsView> {
   final TextEditingController _ipController = TextEditingController(
-    text: '192.168.0.10',
+    text: '127.0.0.1',
   );
   final TextEditingController _portController = TextEditingController(
     text: '35000',
   );
   bool _isConnecting = false;
+  StreamSubscription? _obdSub;
+
+  @override
+  void initState() {
+    super.initState();
+    final controller = App.find<TelemetryController>();
+    _obdSub = controller.obdService.dataStream.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _obdSub?.cancel();
+    _ipController.dispose();
+    _portController.dispose();
+    super.dispose();
+  }
 
   void _handleConnect(TelemetryController controller) async {
+    if (controller.obdService.isConnected) {
+      controller.obdService.disconnect();
+      controller.mockCarClient.stopEventStream();
+      setState(() {});
+      App.snackbar(
+        'Disconnected',
+        'Disconnected from OBD-II adapter.',
+        type: AppSnackbarType.info,
+      );
+      return;
+    }
+
     setState(() => _isConnecting = true);
     final ip = _ipController.text.trim();
     final port = int.tryParse(_portController.text.trim()) ?? 35000;
 
     final success = await controller.obdService.connectToDongle(ip, port);
+    if (success) {
+      controller.mockCarClient.startEventStream();
+    }
+
     if (mounted) {
       setState(() => _isConnecting = false);
       if (success) {
         App.snackbar(
           'OBD-II Connected',
-          'Connected to ELM327 adapter at $ip:$port',
+          'Live connection active to vehicle ECU at $ip:$port',
           type: AppSnackbarType.success,
         );
       } else {
         App.snackbar(
           'OBD-II Dongle Offline',
-          'Could not reach $ip:$port. Falling back to autonomous CAN-bus simulation.',
+          'Could not reach $ip:$port. Run `node server/mock_car_server.js` or verify adapter IP.',
           type: AppSnackbarType.warning,
         );
       }
@@ -47,7 +82,8 @@ class _ObdDiagnosticsViewState extends State<ObdDiagnosticsView> {
 
   void _handleClearDtc(TelemetryController controller) async {
     await controller.obdService.clearDtcCodes();
-    setState(() {});
+    await controller.mockCarClient.clearDtcs();
+    if (mounted) setState(() {});
     App.snackbar(
       'ECU Reset',
       'Diagnostic Trouble Codes (DTCs) cleared successfully.',
@@ -171,8 +207,12 @@ class _ObdDiagnosticsViewState extends State<ObdDiagnosticsView> {
                             const SizedBox(width: 8),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: CockpitTheme.cyanGlow,
-                                foregroundColor: Colors.black,
+                                backgroundColor: controller.obdService.isConnected
+                                    ? CockpitTheme.alertRed
+                                    : CockpitTheme.cyanGlow,
+                                foregroundColor: controller.obdService.isConnected
+                                    ? Colors.white
+                                    : Colors.black,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,
                                   vertical: 12,
@@ -192,12 +232,60 @@ class _ObdDiagnosticsViewState extends State<ObdDiagnosticsView> {
                                         strokeWidth: 2,
                                       ),
                                     )
-                                  : const Text(
-                                      'Connect',
-                                      style: TextStyle(
+                                  : Text(
+                                      controller.obdService.isConnected
+                                          ? 'Disconnect'
+                                          : 'Connect',
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            ActionChip(
+                              avatar: const Icon(
+                                Icons.computer_rounded,
+                                size: 14,
+                                color: CockpitTheme.cyanGlow,
+                              ),
+                              label: const Text(
+                                'Local Mock (127.0.0.1)',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                              backgroundColor: App.isDark
+                                  ? Colors.white10
+                                  : Colors.black12,
+                              onPressed: () {
+                                setState(() {
+                                  _ipController.text = '127.0.0.1';
+                                  _portController.text = '35000';
+                                });
+                              },
+                            ),
+                            const SizedBox(width: 8),
+                            ActionChip(
+                              avatar: const Icon(
+                                Icons.wifi_rounded,
+                                size: 14,
+                                color: CockpitTheme.statusGreen,
+                              ),
+                              label: const Text(
+                                'Wi-Fi Dongle (192.168.0.10)',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                              backgroundColor: App.isDark
+                                  ? Colors.white10
+                                  : Colors.black12,
+                              onPressed: () {
+                                setState(() {
+                                  _ipController.text = '192.168.0.10';
+                                  _portController.text = '35000';
+                                });
+                              },
                             ),
                           ],
                         ),
@@ -243,44 +331,54 @@ class _ObdDiagnosticsViewState extends State<ObdDiagnosticsView> {
                             _PidCard(
                               pid: '010C',
                               name: 'Engine RPM',
-                              value: '${(controller.rpm.value * 1000).toInt()}',
+                              value: controller.obdService.isConnected
+                                  ? '${controller.obdService.rpm}'
+                                  : '${(controller.rpm.value * 1000).toInt()}',
                               unit: 'RPM',
                               color: CockpitTheme.cyanGlow,
                             ),
                             _PidCard(
                               pid: '010D',
                               name: 'Vehicle Speed',
-                              value: '${controller.speed.value}',
+                              value: controller.obdService.isConnected
+                                  ? '${controller.obdService.speed}'
+                                  : '${controller.speed.value}',
                               unit: 'km/h',
                               color: CockpitTheme.cyanGlow,
                             ),
                             _PidCard(
                               pid: '0105',
                               name: 'Coolant Temp',
-                              value: '88.5',
+                              value: controller.obdService.isConnected
+                                  ? controller.obdService.coolantTemp.toStringAsFixed(1)
+                                  : '88.5',
                               unit: '°C',
                               color: CockpitTheme.sportOrange,
                             ),
                             _PidCard(
                               pid: '0111',
                               name: 'Throttle Position',
-                              value:
-                                  (controller.speed.value * 0.45).clamp(12.0, 95.0).toStringAsFixed(1),
+                              value: controller.obdService.isConnected
+                                  ? controller.obdService.throttlePercent.toStringAsFixed(1)
+                                  : (controller.speed.value * 0.45).clamp(12.0, 95.0).toStringAsFixed(1),
                               unit: '%',
                               color: CockpitTheme.statusGreen,
                             ),
                             _PidCard(
                               pid: '0104',
                               name: 'Engine Load',
-                              value:
-                                  (controller.powerKw.value.abs() * 0.35).clamp(8.0, 99.0).toStringAsFixed(1),
+                              value: controller.obdService.isConnected
+                                  ? controller.obdService.engineLoad.toStringAsFixed(1)
+                                  : (controller.powerKw.value.abs() * 0.35).clamp(8.0, 99.0).toStringAsFixed(1),
                               unit: '%',
                               color: CockpitTheme.electricViolet,
                             ),
                             _PidCard(
                               pid: '12V BUS',
                               name: 'System Voltage',
-                              value: '14.1',
+                              value: controller.obdService.isConnected
+                                  ? controller.obdService.batteryVoltage.toStringAsFixed(1)
+                                  : '14.1',
                               unit: 'V',
                               color: CockpitTheme.statusGreen,
                             ),

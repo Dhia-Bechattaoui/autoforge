@@ -89,7 +89,12 @@ class _RadioTunerViewState extends State<RadioTunerView> {
     super.dispose();
   }
 
-  Future<void> _tuneTo(double freq, String name, String text, [String? streamUrl]) async {
+  Future<void> _tuneTo(
+    double freq,
+    String name,
+    String text, [
+    String? streamUrl,
+  ]) async {
     setState(() {
       _frequency = double.parse(freq.toStringAsFixed(1));
       _stationName = name;
@@ -331,83 +336,83 @@ class _RadioTunerViewState extends State<RadioTunerView> {
 
                     const SizedBox(height: 8),
 
-                  // Interactive Frequency Ruler Bar
-                  SliderTheme(
-                    data: SliderThemeData(
-                      trackHeight: 6,
-                      activeTrackColor: CockpitTheme.cyanGlow,
-                      inactiveTrackColor: isDark
-                          ? Colors.white12
-                          : Colors.black12,
-                      thumbColor: CockpitTheme.cyanGlow,
-                      thumbShape: const RoundSliderThumbShape(
-                        enabledThumbRadius: 10,
-                      ),
-                      overlayColor: CockpitTheme.cyanGlow.withValues(
-                        alpha: 0.2,
-                      ),
-                    ),
-                    child: Slider(
-                      value: _frequency,
-                      min: 87.5,
-                      max: 108.0,
-                      divisions: 205,
-                      onChanged: (val) {
-                        setState(() {
-                          _frequency = double.parse(val.toStringAsFixed(1));
-                          _stationName =
-                              'Radio ${_frequency.toStringAsFixed(1)}';
-                          _radioText = 'Tuning broadcast signal...';
-                        });
-                      },
-                    ),
-                  ),
-
-                  // Tuning Stepper Controls
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildTuningButton(
-                        Icons.fast_rewind_rounded,
-                        'Seek -',
-                        () => _stepFrequency(-0.5),
-                      ),
-                      const SizedBox(width: 14),
-                      _buildTuningButton(
-                        Icons.chevron_left_rounded,
-                        '-0.1',
-                        () => _stepFrequency(-0.1),
-                      ),
-                      const SizedBox(width: 20),
-                      IconButton(
-                        iconSize: 48,
-                        icon: Icon(
-                          _isPlaying
-                              ? Icons.pause_circle_filled_rounded
-                              : Icons.play_circle_filled_rounded,
-                          color: CockpitTheme.cyanGlow,
+                    // Interactive Frequency Ruler Bar
+                    SliderTheme(
+                      data: SliderThemeData(
+                        trackHeight: 6,
+                        activeTrackColor: CockpitTheme.cyanGlow,
+                        inactiveTrackColor: isDark
+                            ? Colors.white12
+                            : Colors.black12,
+                        thumbColor: CockpitTheme.cyanGlow,
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 10,
                         ),
-                        onPressed: _togglePlayback,
+                        overlayColor: CockpitTheme.cyanGlow.withValues(
+                          alpha: 0.2,
+                        ),
                       ),
-                      const SizedBox(width: 20),
-                      _buildTuningButton(
-                        Icons.chevron_right_rounded,
-                        '+0.1',
-                        () => _stepFrequency(0.1),
+                      child: Slider(
+                        value: _frequency,
+                        min: 87.5,
+                        max: 108.0,
+                        divisions: 205,
+                        onChanged: (val) {
+                          setState(() {
+                            _frequency = double.parse(val.toStringAsFixed(1));
+                            _stationName =
+                                'Radio ${_frequency.toStringAsFixed(1)}';
+                            _radioText = 'Tuning broadcast signal...';
+                          });
+                        },
                       ),
-                      const SizedBox(width: 14),
-                      _buildTuningButton(
-                        Icons.fast_forward_rounded,
-                        'Seek +',
-                        () => _stepFrequency(0.5),
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+
+                    // Tuning Stepper Controls
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _buildTuningButton(
+                          Icons.fast_rewind_rounded,
+                          'Seek -',
+                          () => _stepFrequency(-0.5),
+                        ),
+                        const SizedBox(width: 14),
+                        _buildTuningButton(
+                          Icons.chevron_left_rounded,
+                          '-0.1',
+                          () => _stepFrequency(-0.1),
+                        ),
+                        const SizedBox(width: 20),
+                        IconButton(
+                          iconSize: 48,
+                          icon: Icon(
+                            _isPlaying
+                                ? Icons.pause_circle_filled_rounded
+                                : Icons.play_circle_filled_rounded,
+                            color: CockpitTheme.cyanGlow,
+                          ),
+                          onPressed: _togglePlayback,
+                        ),
+                        const SizedBox(width: 20),
+                        _buildTuningButton(
+                          Icons.chevron_right_rounded,
+                          '+0.1',
+                          () => _stepFrequency(0.1),
+                        ),
+                        const SizedBox(width: 14),
+                        _buildTuningButton(
+                          Icons.fast_forward_rounded,
+                          'Seek +',
+                          () => _stepFrequency(0.5),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
 
           const SizedBox(height: 14),
 
