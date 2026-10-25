@@ -14,7 +14,7 @@ void main() {
     AppLocator.instance.put(TelemetryController(), permanent: true);
   });
 
-  testWidgets('AutoForge digital cockpit smoke test', (WidgetTester tester) async {
+  testWidgets('AutoForge left rail & dashboard launcher smoke test', (WidgetTester tester) async {
     // Set widescreen automotive dimensions (1280x720)
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1.0;
@@ -27,10 +27,24 @@ void main() {
     await tester.pumpWidget(const AutoForgeApp());
     await tester.pumpAndSettle();
 
-    // Verify key automotive labels and status elements are present
-    expect(find.text('AutoForge Cockpit'), findsOneWidget);
-    expect(find.text('P'), findsOneWidget);
-    expect(find.text('km/h'), findsOneWidget);
+    // 1. Verify Left System Rail elements
+    expect(find.text('5G'), findsOneWidget);
     expect(find.text('READY'), findsOneWidget);
+    expect(find.text('km/h'), findsAtLeast(1));
+
+    // 2. Verify Multi-App Dashboard View
+    expect(find.text('AutoForge • Multi-App Dashboard'), findsOneWidget);
+
+    // 3. Tap Layout Switcher (bottom left rail) to toggle into Legacy App Grid
+    await tester.tap(find.byIcon(Icons.apps_rounded));
+    await tester.pumpAndSettle();
+
+    // Verify Legacy App Grid is now active with all car apps
+    expect(find.text('AutoForge • Application Drawer'), findsOneWidget);
+    expect(find.text('Navigation'), findsOneWidget);
+    expect(find.text('Media Player'), findsOneWidget);
+    expect(find.text('Digital Cluster'), findsOneWidget);
+    expect(find.text('Vehicle Body'), findsOneWidget);
+    expect(find.text('OBD-II Telemetry'), findsOneWidget);
   });
 }

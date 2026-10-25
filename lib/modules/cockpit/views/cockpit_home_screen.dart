@@ -1,20 +1,24 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
+
 import '../../../core/services/telemetry_controller.dart';
 import '../../../core/theme/cockpit_theme.dart';
+import '../widgets/automotive_left_rail.dart';
+import '../widgets/bottom_automotive_dock.dart';
+import '../../launcher/views/automotive_dashboard_view.dart';
+import '../../launcher/views/automotive_app_grid_view.dart';
 import '../../cluster/views/cluster_view.dart';
 import '../../vehicle/views/vehicle_controls_view.dart';
 import '../../map/views/live_map_view.dart';
 import '../../climate/views/climate_view.dart';
 import '../../media/views/automotive_media_view.dart';
 import '../../diagnostics/views/obd_diagnostics_view.dart';
-import '../widgets/bottom_automotive_dock.dart';
 
-/// The master automotive digital cockpit shell.
+/// Master Automotive Cockpit Shell.
 ///
-/// Features a glanceable top status bar, full-screen module viewport,
-/// and the persistent bottom automotive control dock.
+/// Features the Left System Rail (Time, Date, 5G, Battery, Recent Apps, Layout Switcher),
+/// the Central Display (Multi-Widget Dashboard, Legacy App Grid, or Fullscreen Apps),
+/// and the Persistent Bottom HVAC Dock.
 class CockpitHomeScreen extends StatefulWidget {
   const CockpitHomeScreen({super.key});
 
@@ -23,29 +27,11 @@ class CockpitHomeScreen extends StatefulWidget {
 }
 
 class _CockpitHomeScreenState extends State<CockpitHomeScreen> {
-  late String _currentTimeString;
-  Timer? _clockTimer;
+  // 'DASHBOARD', 'GRID', 'APP_CLUSTER', 'APP_CAR', 'APP_MAP', 'APP_CLIMATE', 'APP_MEDIA', 'APP_OBD'
+  String _activeViewMode = 'DASHBOARD';
 
-  @override
-  void initState() {
-    super.initState();
-    _updateTime();
-    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) => _updateTime());
-  }
-
-  void _updateTime() {
-    final now = DateTime.now();
-    final hour = now.hour.toString().padLeft(2, '0');
-    final minute = now.minute.toString().padLeft(2, '0');
-    if (mounted) {
-      setState(() => _currentTimeString = '$hour:$minute');
-    }
-  }
-
-  @override
-  void dispose() {
-    _clockTimer?.cancel();
-    super.dispose();
+  void _setViewMode(String mode) {
+    setState(() => _activeViewMode = mode);
   }
 
   void _toggleLanguage() {
@@ -61,47 +47,50 @@ class _CockpitHomeScreenState extends State<CockpitHomeScreen> {
     final controller = App.find<TelemetryController>();
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            // 1. Top Glanceable Automotive Status Bar
-            _buildStatusBar(controller),
+      body: Row(
+        children: [
+          // ==========================================
+          // 1. LEFT SIDE: Automotive Rail Toolbar
+          // ==========================================
+          AutomotiveLeftRail(
+            controller: controller,
+            activeViewMode: _activeViewMode,
+            onViewModeChanged: _setViewMode,
+          ),
 
-            // 2. Active Screen Module Viewport
-            Expanded(
-              child: Watch((_) {
-                final tabIndex = controller.activeTabIndex.value;
-                return IndexedStack(
-                  index: tabIndex,
-                  children: const [
-                    ClusterView(),
-                    VehicleControlsView(),
-                    LiveMapView(),
-                    ClimateView(),
-                    AutomotiveMediaView(),
-                    ObdDiagnosticsView(),
-                  ],
-                );
-              }),
+          // ==========================================
+          // 2. RIGHT SIDE: Main Display & Bottom Dock
+          // ==========================================
+          Expanded(
+            child: Column(
+              children: [
+                // Top Status Bar
+                _buildTopBar(controller),
+
+                // Main Viewport (Dashboard, Grid, or Specific App)
+                Expanded(child: _buildMainViewport(controller)),
+
+                // Persistent Bottom Automotive Dock
+                BottomAutomotiveDock(controller: controller),
+              ],
             ),
-
-            // 3. Persistent Bottom Automotive Control Bar (Tesla / Polestar / MBUX)
-            BottomAutomotiveDock(controller: controller),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildStatusBar(TelemetryController controller) {
+  Widget _buildTopBar(TelemetryController controller) {
     return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
-        color: App.isDark ? CockpitTheme.darkSurface : CockpitTheme.lightSurface,
+        color: App.isDark ? const Color(0xFF07090E) : const Color(0xFFE8ECF2),
         border: Border(
           bottom: BorderSide(
-            color: App.isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder,
+            color: App.isDark
+                ? CockpitTheme.darkBorder
+                : CockpitTheme.lightBorder,
           ),
         ),
       ),
@@ -109,11 +98,14 @@ class _CockpitHomeScreenState extends State<CockpitHomeScreen> {
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Vehicle Ready & Brand Badge
+            // Left: Ready status & Active Mode Breadcrumb
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: CockpitTheme.statusGreen.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(6),
@@ -143,81 +135,86 @@ class _CockpitHomeScreenState extends State<CockpitHomeScreen> {
                 ),
                 const SizedBox(width: 14),
                 Text(
-                  'app_name'.tr,
+                  _formatBreadcrumbTitle(),
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
+                    letterSpacing: 0.4,
                     color: App.isDark ? Colors.white : Colors.black87,
                   ),
                 ),
               ],
             ),
 
-            // Center: Live Clock & Outside Weather
+            // Right: Drive Mode, Weather, Language & Theme Switch
             Row(
               children: [
-                const Icon(Icons.wb_sunny_outlined, size: 16, color: CockpitTheme.sportOrange),
-                const SizedBox(width: 6),
-                Text(
-                  '24°C',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: App.isDark ? Colors.white70 : Colors.black87,
+                // Drive Mode Chip
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: CockpitTheme.cyanGlow.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: CockpitTheme.cyanGlow.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    controller.driveMode.value.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: CockpitTheme.cyanGlow,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 16),
-                Text(
-                  _currentTimeString,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
-                    color: App.isDark ? Colors.white : Colors.black87,
-                  ),
-                ),
-              ],
-            ),
 
-            // Right: Connectivity, Language Toggle, Drive Mode & Theme Switch
-            Row(
-              children: [
-                // Connectivity status
+                const SizedBox(width: 14),
+
+                // Outside Temperature
                 Row(
                   children: [
-                    Icon(
-                      App.isOnline.value ? Icons.wifi_rounded : Icons.wifi_off_rounded,
-                      size: 18,
-                      color: App.isOnline.value ? CockpitTheme.cyanGlow : Colors.grey,
+                    const Icon(
+                      Icons.wb_sunny_outlined,
+                      size: 15,
+                      color: CockpitTheme.sportOrange,
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 4),
                     Text(
-                      App.isOnline.value ? '5G LTE' : 'OFFLINE',
+                      '24°C',
                       style: TextStyle(
-                        fontSize: 11,
-                        color: App.isDark ? Colors.white60 : Colors.black54,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: App.isDark ? Colors.white70 : Colors.black87,
                       ),
                     ),
                   ],
                 ),
 
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
 
-                // Language Switcher (0ms hot-swap with BiDi isolation)
+                // Language Switch (0ms hot-swap with BiDi isolation)
                 InkWell(
                   onTap: _toggleLanguage,
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
-                      color: CockpitTheme.cyanGlow.withValues(alpha: 0.15),
+                      color: Colors.white10,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      AppLocalization.instance.locale.languageCode == 'ar' ? 'English' : 'العربية',
+                      AppLocalization.instance.locale.languageCode == 'ar'
+                          ? 'English'
+                          : 'العربية',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.bold,
                         color: CockpitTheme.cyanGlow,
                       ),
@@ -225,17 +222,20 @@ class _CockpitHomeScreenState extends State<CockpitHomeScreen> {
                   ),
                 ),
 
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
 
-                // Day / Night Mode Switch
+                // Theme Switcher
                 IconButton(
-                  iconSize: 20,
+                  iconSize: 18,
+                  visualDensity: VisualDensity.compact,
                   icon: Icon(
-                    App.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                    App.isDark
+                        ? Icons.light_mode_rounded
+                        : Icons.dark_mode_rounded,
                     color: CockpitTheme.cyanGlow,
                   ),
                   onPressed: () => App.toggleTheme(),
-                  tooltip: 'Toggle Day/Night Mode',
+                  tooltip: 'Toggle Theme',
                 ),
               ],
             ),
@@ -243,5 +243,57 @@ class _CockpitHomeScreenState extends State<CockpitHomeScreen> {
         );
       }),
     );
+  }
+
+  Widget _buildMainViewport(TelemetryController controller) {
+    switch (_activeViewMode) {
+      case 'DASHBOARD':
+        return AutomotiveDashboardView(
+          controller: controller,
+          onOpenApp: _setViewMode,
+        );
+      case 'GRID':
+        return AutomotiveAppGridView(onSelectApp: _setViewMode);
+      case 'APP_CLUSTER':
+        return const ClusterView();
+      case 'APP_CAR':
+        return const VehicleControlsView();
+      case 'APP_MAP':
+        return const LiveMapView();
+      case 'APP_CLIMATE':
+        return const ClimateView();
+      case 'APP_MEDIA':
+        return const AutomotiveMediaView();
+      case 'APP_OBD':
+        return const ObdDiagnosticsView();
+      default:
+        return AutomotiveDashboardView(
+          controller: controller,
+          onOpenApp: _setViewMode,
+        );
+    }
+  }
+
+  String _formatBreadcrumbTitle() {
+    switch (_activeViewMode) {
+      case 'DASHBOARD':
+        return 'AutoForge • Multi-App Dashboard';
+      case 'GRID':
+        return 'AutoForge • Application Drawer';
+      case 'APP_CLUSTER':
+        return 'AutoForge • Digital Instrument Cluster';
+      case 'APP_CAR':
+        return 'AutoForge • Vehicle Body & Controls';
+      case 'APP_MAP':
+        return 'AutoForge • Navigation System';
+      case 'APP_CLIMATE':
+        return 'AutoForge • Climate HVAC';
+      case 'APP_MEDIA':
+        return 'AutoForge • Media & Soundstage';
+      case 'APP_OBD':
+        return 'AutoForge • SAE J1979 OBD-II Diagnostics';
+      default:
+        return 'AutoForge Cockpit';
+    }
   }
 }

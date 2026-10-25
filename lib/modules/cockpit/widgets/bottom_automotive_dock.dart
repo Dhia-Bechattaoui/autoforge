@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
+
 import '../../../core/services/telemetry_controller.dart';
 import '../../../core/theme/cockpit_theme.dart';
 
@@ -21,12 +22,18 @@ class BottomAutomotiveDock extends StatelessWidget {
         color: App.isDark ? const Color(0xFF090D14) : const Color(0xFFF0F4F8),
         border: Border(
           top: BorderSide(
-            color: App.isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder,
+            color: App.isDark
+                ? CockpitTheme.darkBorder
+                : CockpitTheme.lightBorder,
             width: 1.2,
           ),
         ),
         boxShadow: const [
-          BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, -4)),
+          BoxShadow(
+            color: Colors.black38,
+            blurRadius: 12,
+            offset: Offset(0, -4),
+          ),
         ],
       ),
       child: Watch((_) {
@@ -57,57 +64,96 @@ class BottomAutomotiveDock extends StatelessWidget {
               ],
             ),
 
-            // 2. Center Application Switcher
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-              decoration: BoxDecoration(
-                color: App.isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.04),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: App.isDark ? Colors.white12 : Colors.black12,
+            // 2. Center: Audio Volume Slider & Master Lock
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  iconSize: 20,
+                  icon: Icon(
+                    controller.mediaVolume.value == 0
+                        ? Icons.volume_off_rounded
+                        : Icons.volume_up_rounded,
+                    color: CockpitTheme.cyanGlow,
+                  ),
+                  onPressed: () {
+                    if (controller.mediaVolume.value > 0) {
+                      controller.setVolume(0);
+                    } else {
+                      controller.setVolume(65);
+                    }
+                  },
                 ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _DockAppIcon(
-                    icon: Icons.speed_rounded,
-                    label: 'Cluster',
-                    isSelected: controller.activeTabIndex.value == 0,
-                    onTap: () => controller.activeTabIndex.value = 0,
+                SizedBox(
+                  width: 110,
+                  child: Slider(
+                    value: controller.mediaVolume.value.toDouble(),
+                    min: 0,
+                    max: 100,
+                    activeColor: CockpitTheme.cyanGlow,
+                    inactiveColor: Colors.white12,
+                    onChanged: (val) => controller.setVolume(val),
                   ),
-                  _DockAppIcon(
-                    icon: Icons.directions_car_filled_rounded,
-                    label: 'Car',
-                    isSelected: controller.activeTabIndex.value == 1,
-                    onTap: () => controller.activeTabIndex.value = 1,
+                ),
+                Text(
+                  '${controller.mediaVolume.value}%',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: App.isDark ? Colors.white70 : Colors.black87,
                   ),
-                  _DockAppIcon(
-                    icon: Icons.map_rounded,
-                    label: 'Map',
-                    isSelected: controller.activeTabIndex.value == 2,
-                    onTap: () => controller.activeTabIndex.value = 2,
+                ),
+                const SizedBox(width: 14),
+                // Lock Button
+                InkWell(
+                  onTap: () => controller.toggleLock(),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: controller.isVehicleLocked.value
+                          ? CockpitTheme.alertRed.withValues(alpha: 0.2)
+                          : Colors.white10,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: controller.isVehicleLocked.value
+                            ? CockpitTheme.alertRed
+                            : Colors.white24,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          controller.isVehicleLocked.value
+                              ? Icons.lock_rounded
+                              : Icons.lock_open_rounded,
+                          size: 14,
+                          color: controller.isVehicleLocked.value
+                              ? CockpitTheme.alertRed
+                              : Colors.white70,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          controller.isVehicleLocked.value
+                              ? 'LOCKED'
+                              : 'UNLOCKED',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: controller.isVehicleLocked.value
+                                ? CockpitTheme.alertRed
+                                : Colors.white70,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  _DockAppIcon(
-                    icon: Icons.air_rounded,
-                    label: 'Climate',
-                    isSelected: controller.activeTabIndex.value == 3,
-                    onTap: () => controller.activeTabIndex.value = 3,
-                  ),
-                  _DockAppIcon(
-                    icon: Icons.music_note_rounded,
-                    label: 'Media',
-                    isSelected: controller.activeTabIndex.value == 4,
-                    onTap: () => controller.activeTabIndex.value = 4,
-                  ),
-                  _DockAppIcon(
-                    icon: Icons.electric_bolt_rounded,
-                    label: 'OBD-II',
-                    isSelected: controller.activeTabIndex.value == 5,
-                    onTap: () => controller.activeTabIndex.value = 5,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
 
             // 3. Passenger Climate Controls & Mini Media Control
@@ -143,54 +189,6 @@ class BottomAutomotiveDock extends StatelessWidget {
   }
 }
 
-class _DockAppIcon extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _DockAppIcon({
-    required this.icon,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? CockpitTheme.cyanGlow : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 22,
-              color: isSelected ? Colors.black : (App.isDark ? Colors.white70 : Colors.black87),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.black : (App.isDark ? Colors.white60 : Colors.black54),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _TemperatureStepper extends StatelessWidget {
   final double temp;
@@ -211,7 +209,9 @@ class _TemperatureStepper extends StatelessWidget {
         color: App.isDark ? const Color(0xFF131924) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: App.isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder,
+          color: App.isDark
+              ? CockpitTheme.darkBorder
+              : CockpitTheme.lightBorder,
         ),
       ),
       child: Row(
@@ -266,7 +266,11 @@ class _SeatHeaterButton extends StatelessWidget {
               : (App.isDark ? const Color(0xFF131924) : Colors.white),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isActive ? CockpitTheme.sportOrange : (App.isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder),
+            color: isActive
+                ? CockpitTheme.sportOrange
+                : (App.isDark
+                      ? CockpitTheme.darkBorder
+                      : CockpitTheme.lightBorder),
           ),
         ),
         child: Column(
@@ -275,7 +279,9 @@ class _SeatHeaterButton extends StatelessWidget {
             Icon(
               Icons.airline_seat_recline_extra_rounded,
               size: 20,
-              color: isActive ? CockpitTheme.sportOrange : (App.isDark ? Colors.white54 : Colors.black54),
+              color: isActive
+                  ? CockpitTheme.sportOrange
+                  : (App.isDark ? Colors.white54 : Colors.black54),
             ),
             if (isActive)
               Row(
@@ -327,13 +333,19 @@ class _DefrostIconButton extends StatelessWidget {
               : (App.isDark ? const Color(0xFF131924) : Colors.white),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isActive ? CockpitTheme.cyanGlow : (App.isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder),
+            color: isActive
+                ? CockpitTheme.cyanGlow
+                : (App.isDark
+                      ? CockpitTheme.darkBorder
+                      : CockpitTheme.lightBorder),
           ),
         ),
         child: Icon(
           icon,
           size: 20,
-          color: isActive ? CockpitTheme.cyanGlow : (App.isDark ? Colors.white54 : Colors.black54),
+          color: isActive
+              ? CockpitTheme.cyanGlow
+              : (App.isDark ? Colors.white54 : Colors.black54),
         ),
       ),
     );
@@ -353,7 +365,9 @@ class _MiniMediaBar extends StatelessWidget {
         color: App.isDark ? const Color(0xFF131924) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: App.isDark ? CockpitTheme.darkBorder : CockpitTheme.lightBorder,
+          color: App.isDark
+              ? CockpitTheme.darkBorder
+              : CockpitTheme.lightBorder,
         ),
       ),
       child: Row(
@@ -363,7 +377,9 @@ class _MiniMediaBar extends StatelessWidget {
             iconSize: 20,
             visualDensity: VisualDensity.compact,
             icon: Icon(
-              controller.mediaPlaying.value ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              controller.mediaPlaying.value
+                  ? Icons.pause_rounded
+                  : Icons.play_arrow_rounded,
               color: CockpitTheme.cyanGlow,
             ),
             onPressed: () => controller.togglePlay(),
@@ -385,7 +401,9 @@ class _MiniMediaBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  controller.playlist[controller.currentTrackIndex.value].artist,
+                  controller
+                      .playlist[controller.currentTrackIndex.value]
+                      .artist,
                   style: TextStyle(
                     fontSize: 10.5,
                     color: App.isDark ? Colors.white60 : Colors.black54,
