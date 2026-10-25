@@ -55,7 +55,7 @@ void main() {
     await tester.tap(find.text('Radio & Tuner'));
     await tester.pumpAndSettle();
     expect(find.text('AutoForge • FM & DAB+ Radio Tuner'), findsOneWidget);
-    expect(find.text('Capital FM'), findsAtLeast(1));
+    expect(find.text('BBC World Service'), findsAtLeast(1));
 
     // 5. Tap Map icon on the left rail to return directly to Dashboard
     await tester.tap(find.byIcon(Icons.map_rounded));

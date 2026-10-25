@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
+
 import 'core/theme/cockpit_theme.dart';
 import 'core/translations/autoforge_translations.dart';
 import 'core/services/telemetry_controller.dart';

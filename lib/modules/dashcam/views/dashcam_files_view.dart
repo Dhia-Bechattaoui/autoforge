@@ -359,7 +359,11 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                                 ElevatedButton(
                                   onPressed: () {
                                     Navigator.pop(context);
-                                    App.snackbar('USB Formatted', 'Dashcam partition formatted with exFAT');
+                                    setState(() {
+                                      _clips.clear();
+                                      _selectedClipIndex = 0;
+                                    });
+                                    App.snackbar('USB Formatted', 'Dashcam partition formatted with exFAT (1000 GB free)');
                                   },
                                   child: const Text('Format'),
                                 ),
@@ -390,7 +394,14 @@ class _DashcamFilesViewState extends State<DashcamFilesView> {
                       icon: const Icon(Icons.delete_outline_rounded, size: 18),
                       tooltip: 'Delete Selected',
                       onPressed: () {
-                        App.snackbar('Clip Action', 'Clip moved to trash bin');
+                        if (_clips.isNotEmpty) {
+                          final removed = _clips.removeAt(_selectedClipIndex);
+                          if (_selectedClipIndex >= _clips.length) {
+                            _selectedClipIndex = _clips.isEmpty ? 0 : _clips.length - 1;
+                          }
+                          setState(() {});
+                          App.snackbar('Incident Deleted', 'Removed clip "${removed['title']}" from USB storage');
+                        }
                       },
                     ),
                   ],

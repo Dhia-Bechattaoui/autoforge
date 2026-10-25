@@ -24,12 +24,22 @@ class _CarSettingsViewState extends State<CarSettingsView> {
     if (savedName != null && savedName.isNotEmpty) {
       _driverNameController.text = savedName;
     }
+    final savedUnits = App.storageBox('autoforge_car').read<String>('units');
+    if (savedUnits != null) {
+      _selectedUnits = savedUnits;
+    }
+    final savedTemp = App.storageBox('autoforge_car').read<String>('temp_unit');
+    if (savedTemp != null) {
+      _selectedTempUnit = savedTemp;
+    }
   }
 
   void _saveSettings(TelemetryController controller) async {
     final name = _driverNameController.text.trim();
     App.storageBox('autoforge_car').write('driver_name', name);
     App.storageBox('autoforge_car').write('units', _selectedUnits);
+    App.storageBox('autoforge_car').write('temp_unit', _selectedTempUnit);
+    controller.unitSystem.value = _selectedUnits == 'mph' ? 'imperial' : 'metric';
     await App.storageBox('autoforge_car').save();
 
     App.snackbar('Settings Saved', 'Driver profile and preferences written to AppStorage.',
@@ -108,7 +118,10 @@ class _CarSettingsViewState extends State<CarSettingsView> {
                         label: 'Speed & Distance',
                         options: const ['km/h', 'mph'],
                         selected: _selectedUnits,
-                        onSelected: (u) => setState(() => _selectedUnits = u),
+                        onSelected: (u) {
+                          setState(() => _selectedUnits = u);
+                          controller.unitSystem.value = u == 'mph' ? 'imperial' : 'metric';
+                        },
                       ),
                       const SizedBox(height: 10),
                       _SettingsSelectorRow(

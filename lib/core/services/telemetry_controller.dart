@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
+import 'package:audioplayers/audioplayers.dart';
 import '../hardware/obd_service.dart';
 
 /// Audio Track item for automotive media player
@@ -11,6 +12,7 @@ class MediaTrack {
   final String album;
   final int durationSeconds;
   final List<Color> gradient;
+  final String? audioUrl;
 
   const MediaTrack({
     required this.title,
@@ -18,6 +20,7 @@ class MediaTrack {
     required this.album,
     required this.durationSeconds,
     required this.gradient,
+    this.audioUrl,
   });
 }
 
@@ -27,6 +30,7 @@ class MediaTrack {
 /// dual-zone HVAC, navigation guidance, and media playback.
 class TelemetryController extends AppController {
   final ObdService obdService = ObdService();
+  final AudioPlayer audioPlayer = AudioPlayer();
 
   // Active View Tab (0: Cluster, 1: Vehicle Controls, 2: Live Map, 3: Climate, 4: Media, 5: OBD Diagnostics)
   final activeTabIndex = 0.obs;
@@ -43,6 +47,25 @@ class TelemetryController extends AppController {
   final tripDistanceKm = 34.2.obs;
   final cabinTemp = 21.0.obs;
   final isVehicleReady = true.obs;
+
+  // --- Units System (Metric vs Imperial) ---
+  final unitSystem = 'metric'.obs; // 'metric' or 'imperial'
+
+  bool get isUxRestricted => gear.value != 'P' || speed.value > 0;
+
+  int get displayedSpeed =>
+      unitSystem.value == 'imperial'
+          ? (speed.value * 0.621371).round()
+          : speed.value;
+
+  String get speedUnit => unitSystem.value == 'imperial' ? 'mph' : 'km/h';
+
+  double getDisplayTemp(double cVal) =>
+      unitSystem.value == 'imperial'
+          ? double.parse((cVal * 9 / 5 + 32).toStringAsFixed(1))
+          : cVal;
+
+  String get tempUnit => unitSystem.value == 'imperial' ? '°F' : '°C';
 
   // --- Vehicle Body Controls (Doors, Lids, Locks) ---
   final doorFL = false.obs;
@@ -102,6 +125,7 @@ class TelemetryController extends AppController {
       album: 'Hurry Up, We\'re Dreaming',
       durationSeconds: 244,
       gradient: [Color(0xFF00E5FF), Color(0xFF7C4DFF)],
+      audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
     ),
     MediaTrack(
       title: 'Nightcall',
@@ -109,6 +133,7 @@ class TelemetryController extends AppController {
       album: 'OutRun',
       durationSeconds: 259,
       gradient: [Color(0xFFFF3D00), Color(0xFF651FFF)],
+      audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
     ),
     MediaTrack(
       title: 'Starboy',
@@ -116,6 +141,7 @@ class TelemetryController extends AppController {
       album: 'Starboy',
       durationSeconds: 230,
       gradient: [Color(0xFFFF9100), Color(0xFFD50000)],
+      audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
     ),
     MediaTrack(
       title: 'Resonance',
@@ -123,6 +149,7 @@ class TelemetryController extends AppController {
       album: 'Odyssey',
       durationSeconds: 212,
       gradient: [Color(0xFF00E676), Color(0xFF00B0FF)],
+      audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
     ),
   ];
 
@@ -150,8 +177,42 @@ class TelemetryController extends AppController {
   void onClose() {
     _telemetryTimer?.cancel();
     _mediaTimer?.cancel();
+    audioPlayer.dispose();
     obdService.disconnect();
     super.onClose();
+  }
+
+  void setGear(String g) {
+    gear.value = g;
+    if (g == 'P') {
+      speed.value = 0;
+      powerKw.value = 0.0;
+      rpm.value = 0.0;
+      isSimulating.value = false;
+    }
+  }
+
+  void accelerate(double targetSpeed) {
+    if (gear.value == 'P' || gear.value == 'N') {
+      gear.value = 'D';
+    }
+    speed.value = targetSpeed.round().clamp(0, 250);
+    rpm.value = double.parse((speed.value / 28.0).toStringAsFixed(1));
+    powerKw.value = (speed.value * 0.95).clamp(-60.0, 320.0);
+    laneRoadOffset.value = (laneRoadOffset.value + (speed.value / 18.0)) % 100.0;
+    tripDistanceKm.value = double.parse((tripDistanceKm.value + 0.01).toStringAsFixed(2));
+    lifetimeOdometer.value = double.parse((lifetimeOdometer.value + 0.01).toStringAsFixed(2));
+  }
+
+  void brake(double brakeForce) {
+    if (speed.value > 0) {
+      speed.value = max(0, (speed.value - (brakeForce * 14)).round());
+      rpm.value = double.parse((speed.value / 28.0).toStringAsFixed(1));
+      powerKw.value = -35.0 * brakeForce; // Regen braking
+      if (speed.value == 0) {
+        powerKw.value = 0.0;
+      }
+    }
   }
 
   void _startBackgroundTimers() {
@@ -351,29 +412,73 @@ class TelemetryController extends AppController {
 
   // --- Media Controls ---
 
-  void togglePlay() => mediaPlaying.value = !mediaPlaying.value;
-
-  void nextTrack() {
-    currentTrackIndex.value = (currentTrackIndex.value + 1) % playlist.length;
-    mediaElapsedSeconds.value = 0;
+  Future<void> togglePlay() async {
+    mediaPlaying.value = !mediaPlaying.value;
+    if (mediaPlaying.value) {
+      final current = playlist[currentTrackIndex.value];
+      if (current.audioUrl != null) {
+        try {
+          await audioPlayer.play(UrlSource(current.audioUrl!));
+          await audioPlayer.setVolume(mediaVolume.value / 100.0);
+        } catch (_) {}
+      }
+    } else {
+      try {
+        await audioPlayer.pause();
+      } catch (_) {}
+    }
   }
 
-  void prevTrack() {
+  Future<void> nextTrack() async {
+    currentTrackIndex.value = (currentTrackIndex.value + 1) % playlist.length;
+    mediaElapsedSeconds.value = 0;
+    if (mediaPlaying.value) {
+      final current = playlist[currentTrackIndex.value];
+      if (current.audioUrl != null) {
+        try {
+          await audioPlayer.stop();
+          await audioPlayer.play(UrlSource(current.audioUrl!));
+        } catch (_) {}
+      }
+    }
+  }
+
+  Future<void> prevTrack() async {
     if (mediaElapsedSeconds.value > 4) {
       mediaElapsedSeconds.value = 0;
+      try {
+        await audioPlayer.seek(Duration.zero);
+      } catch (_) {}
     } else {
       currentTrackIndex.value =
           (currentTrackIndex.value - 1 + playlist.length) % playlist.length;
       mediaElapsedSeconds.value = 0;
+      if (mediaPlaying.value) {
+        final current = playlist[currentTrackIndex.value];
+        if (current.audioUrl != null) {
+          try {
+            await audioPlayer.stop();
+            await audioPlayer.play(UrlSource(current.audioUrl!));
+          } catch (_) {}
+        }
+      }
     }
   }
 
   void seekTrack(double progress) {
     final current = playlist[currentTrackIndex.value];
     mediaElapsedSeconds.value = (progress * current.durationSeconds).round();
+    try {
+      audioPlayer.seek(Duration(seconds: mediaElapsedSeconds.value));
+    } catch (_) {}
   }
 
-  void setVolume(double val) => mediaVolume.value = val.round().clamp(0, 100);
+  Future<void> setVolume(double val) async {
+    mediaVolume.value = val.round().clamp(0, 100);
+    try {
+      await audioPlayer.setVolume(mediaVolume.value / 100.0);
+    } catch (_) {}
+  }
 
   // --- Emergency Alerts ---
 

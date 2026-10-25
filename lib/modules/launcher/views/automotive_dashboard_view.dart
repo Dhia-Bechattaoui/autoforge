@@ -297,7 +297,7 @@ class _VehicleTelemetryCard extends StatelessWidget {
                         textBaseline: TextBaseline.alphabetic,
                         children: [
                           Text(
-                            '${controller.speed.value}',
+                            '${controller.displayedSpeed}',
                             style: TextStyle(
                               fontSize: 38,
                               fontWeight: FontWeight.w900,
@@ -307,8 +307,8 @@ class _VehicleTelemetryCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            'km/h',
-                            style: TextStyle(
+                            controller.speedUnit,
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: CockpitTheme.cyanGlow,
