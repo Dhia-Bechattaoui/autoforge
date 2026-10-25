@@ -1,12 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
+import '../../../core/graphics/car_3d_engine.dart';
 import '../../../core/services/telemetry_controller.dart';
 import '../../../core/theme/cockpit_theme.dart';
 import '../widgets/interactive_car_canvas.dart';
 
 /// Comprehensive Vehicle Controls & Dynamics Screen.
-class VehicleControlsView extends StatelessWidget {
+class VehicleControlsView extends StatefulWidget {
   const VehicleControlsView({super.key});
+
+  @override
+  State<VehicleControlsView> createState() => _VehicleControlsViewState();
+}
+
+class _VehicleControlsViewState extends State<VehicleControlsView> {
+  bool _is3DView = true;
+
+  Widget _buildToggleChip(String label, bool isSelected, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected ? CockpitTheme.cyanGlow : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            color: isSelected ? Colors.black : Colors.white70,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +46,7 @@ class VehicleControlsView extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
-          // Left: Interactive Tappable Car Body Canvas
+          // Left: Real 3D Vehicle Model / Interactive Body Canvas
           Expanded(
             flex: 5,
             child: Container(
@@ -33,22 +63,48 @@ class VehicleControlsView extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Interactive Vehicle Body',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      Row(
+                        children: [
+                          Icon(
+                            _is3DView ? Icons.view_in_ar_rounded : Icons.layers_rounded,
+                            size: 18,
+                            color: CockpitTheme.cyanGlow,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _is3DView ? 'Real-Time 3D Vehicle Model' : 'Vehicle Schematic',
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'Tap doors, lids or lights',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: App.isDark ? Colors.white54 : Colors.black54,
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: Colors.white10,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildToggleChip('3D MODEL', _is3DView, () => setState(() => _is3DView = true)),
+                            const SizedBox(width: 4),
+                            _buildToggleChip('SCHEMATIC', !_is3DView, () => setState(() => _is3DView = false)),
+                          ],
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
                   Expanded(
-                    child: InteractiveCarCanvas(controller: controller),
+                    child: _is3DView
+                        ? Watch((_) => InteractiveCar3DView(
+                              isBraking: controller.powerKw.value < -2.0,
+                              headlightsOn: controller.exteriorLightMode.value != 'OFF',
+                              hazardsOn: controller.hazardsOn.value,
+                              initialYaw: 0.75, // 3/4 Isometric stance
+                              initialPitch: 0.18,
+                            ))
+                        : InteractiveCarCanvas(controller: controller),
                   ),
                 ],
               ),

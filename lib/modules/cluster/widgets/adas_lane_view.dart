@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:appforge/appforge.dart';
 
+import '../../../core/graphics/car_3d_engine.dart';
 import '../../../core/theme/cockpit_theme.dart';
 
 /// Authentic 3D ADAS Highway Simulation with Real Connected Vehicle Model.
@@ -291,22 +292,17 @@ class _RealCar3DModelWidget extends StatelessWidget {
               ),
             ),
 
-          // 3. High-Resolution 3D Perspective Car Model Image
-          Image.asset(
-            'assets/images/car_model_3d.png',
-            width: maxWidth,
-            height: carHeight,
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) {
-              // Vector 3D Sports Car Canvas Fallback
-              return CustomPaint(
-                size: Size(maxWidth, carHeight),
-                painter: _PerspectiveCarVectorPainter(
-                  isBraking: isBraking,
-                  hazardsOn: hazardsOn,
-                ),
-              );
-            },
+          // 3. Real-Time 3D Polygonal Mesh Vehicle Model
+          CustomPaint(
+            size: Size(maxWidth, carHeight),
+            painter: RealCar3DPainter(
+              yaw: 0.0,
+              pitch: isBraking ? 0.08 : (speed > 40 ? 0.14 : 0.11),
+              scale: 1.05,
+              isBraking: isBraking,
+              headlightsOn: true,
+              hazardsOn: hazardsOn,
+            ),
           ),
 
           // 4. Dynamic Laser-Red Taillight & CHMSL Brake Flare Overlay
@@ -527,156 +523,3 @@ class _HighwayPerspectivePainter extends CustomPainter {
   }
 }
 
-/// Fallback high-precision vector painter rendering a 3D sports sedan chassis from behind.
-class _PerspectiveCarVectorPainter extends CustomPainter {
-  final bool isBraking;
-  final bool hazardsOn;
-
-  _PerspectiveCarVectorPainter({
-    required this.isBraking,
-    required this.hazardsOn,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final cx = w / 2;
-
-    // 1. Dual Wide Performance Rear Tires
-    final tirePaint = Paint()..color = const Color(0xFF111317);
-    final tireRim = Paint()
-      ..color = Colors.white24
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-
-    // Left Tire
-    final leftTire = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.08, h * 0.62, w * 0.16, h * 0.35),
-      const Radius.circular(6),
-    );
-    canvas.drawRRect(leftTire, tirePaint);
-    canvas.drawRRect(leftTire, tireRim);
-
-    // Right Tire
-    final rightTire = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.76, h * 0.62, w * 0.16, h * 0.35),
-      const Radius.circular(6),
-    );
-    canvas.drawRRect(rightTire, tirePaint);
-    canvas.drawRRect(rightTire, tireRim);
-
-    // 2. Carbon Rear Aerodynamic Diffuser
-    final diffuserPath = Path()
-      ..moveTo(w * 0.22, h * 0.95)
-      ..lineTo(w * 0.78, h * 0.95)
-      ..lineTo(w * 0.82, h * 0.76)
-      ..lineTo(w * 0.18, h * 0.76)
-      ..close();
-    canvas.drawPath(diffuserPath, Paint()..color = const Color(0xFF080A0E));
-
-    // Diffuser vertical fins
-    final finPaint = Paint()
-      ..color = Colors.white12
-      ..strokeWidth = 2;
-    for (double f = 0.32; f <= 0.68; f += 0.09) {
-      canvas.drawLine(
-        Offset(w * f, h * 0.78),
-        Offset(w * f, h * 0.95),
-        finPaint,
-      );
-    }
-
-    // 3. Lower Bumper & Muscular Rear Fenders
-    final bumperPath = Path()
-      ..moveTo(w * 0.12, h * 0.78)
-      ..lineTo(w * 0.88, h * 0.78)
-      ..lineTo(w * 0.84, h * 0.52)
-      ..lineTo(w * 0.16, h * 0.52)
-      ..close();
-
-    final bumperPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF2C3440), Color(0xFF1E232B), Color(0xFF14171D)],
-      ).createShader(Rect.fromLTWH(0, h * 0.52, w, h * 0.26));
-    canvas.drawPath(bumperPath, bumperPaint);
-
-    // 4. Upper Cabin Greenhouse & Tinted Panoramic Glass Roof
-    final cabinPath = Path()
-      ..moveTo(w * 0.24, h * 0.52)
-      ..lineTo(w * 0.76, h * 0.52)
-      ..lineTo(w * 0.68, h * 0.16)
-      ..lineTo(w * 0.32, h * 0.16)
-      ..close();
-
-    final glassPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF0F151F), Color(0xFF07090D)],
-      ).createShader(Rect.fromLTWH(0, h * 0.16, w, h * 0.36));
-    canvas.drawPath(cabinPath, glassPaint);
-
-    // Glass rim highlight
-    canvas.drawPath(
-      cabinPath,
-      Paint()
-        ..color = Colors.white24
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-
-    // 5. Continuous OLED Horizontal Taillight Bar
-    final taillightColor = isBraking
-        ? const Color(0xFFFF1744)
-        : const Color(0xFFE53935);
-    final taillightPaint = Paint()
-      ..color = taillightColor
-      ..strokeWidth = isBraking ? 6.0 : 3.5
-      ..strokeCap = StrokeCap.round;
-
-    if (isBraking) {
-      final glowPaint = Paint()
-        ..color = const Color(0xFFFF1744).withValues(alpha: 0.7)
-        ..strokeWidth = 12.0
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
-      canvas.drawLine(
-        Offset(w * 0.18, h * 0.52),
-        Offset(w * 0.82, h * 0.52),
-        glowPaint,
-      );
-    }
-
-    canvas.drawLine(
-      Offset(w * 0.18, h * 0.52),
-      Offset(w * 0.82, h * 0.52),
-      taillightPaint,
-    );
-
-    // 6. License Plate / Brand Badge
-    final plateRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(cx, h * 0.68),
-        width: w * 0.26,
-        height: h * 0.09,
-      ),
-      const Radius.circular(3),
-    );
-    canvas.drawRRect(plateRect, Paint()..color = Colors.white);
-    canvas.drawRRect(
-      plateRect,
-      Paint()
-        ..color = Colors.black
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_PerspectiveCarVectorPainter oldDelegate) {
-    return oldDelegate.isBraking != isBraking ||
-        oldDelegate.hazardsOn != hazardsOn;
-  }
-}
